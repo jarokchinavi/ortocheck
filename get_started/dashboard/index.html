@@ -1,0 +1,3723 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Orto is a comprehensive tool designed to fortify the security of Large Language Models (LLMs).">
+      
+      
+        <meta name="author" content="the Orto authors">
+      
+      
+        <link rel="canonical" href="https://jarokchinavi.github.io/ortocheck/get_started/dashboard/">
+      
+      
+        <link rel="prev" href="../link_check/">
+      
+      
+        <link rel="next" href="../phone_alerts/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Your Dashboard - Orto</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+  
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+    
+      
+      
+    
+  
+  
+  <style>:root{--md-admonition-icon--note:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M1%207.775V2.75C1%201.784%201.784%201%202.75%201h5.025c.464%200%20.91.184%201.238.513l6.25%206.25a1.75%201.75%200%200%201%200%202.474l-5.026%205.026a1.75%201.75%200%200%201-2.474%200l-6.25-6.25A1.75%201.75%200%200%201%201%207.775m1.5%200c0%20.066.026.13.073.177l6.25%206.25a.25.25%200%200%200%20.354%200l5.025-5.025a.25.25%200%200%200%200-.354l-6.25-6.25a.25.25%200%200%200-.177-.073H2.75a.25.25%200%200%200-.25.25ZM6%205a1%201%200%201%201%200%202%201%201%200%200%201%200-2%22/%3E%3C/svg%3E');--md-admonition-icon--abstract:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M2.5%201.75v11.5c0%20.138.112.25.25.25h3.17a.75.75%200%200%201%200%201.5H2.75A1.75%201.75%200%200%201%201%2013.25V1.75C1%20.784%201.784%200%202.75%200h8.5C12.216%200%2013%20.784%2013%201.75v7.736a.75.75%200%200%201-1.5%200V1.75a.25.25%200%200%200-.25-.25h-8.5a.25.25%200%200%200-.25.25m13.274%209.537zl-4.557%204.45a.75.75%200%200%201-1.055-.008l-1.943-1.95a.75.75%200%200%201%201.062-1.058l1.419%201.425%204.026-3.932a.75.75%200%201%201%201.048%201.074M4.75%204h4.5a.75.75%200%200%201%200%201.5h-4.5a.75.75%200%200%201%200-1.5M4%207.75A.75.75%200%200%201%204.75%207h2a.75.75%200%200%201%200%201.5h-2A.75.75%200%200%201%204%207.75%22/%3E%3C/svg%3E');--md-admonition-icon--info:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M0%208a8%208%200%201%201%2016%200A8%208%200%200%201%200%208m8-6.5a6.5%206.5%200%201%200%200%2013%206.5%206.5%200%200%200%200-13M6.5%207.75A.75.75%200%200%201%207.25%207h1a.75.75%200%200%201%20.75.75v2.75h.25a.75.75%200%200%201%200%201.5h-2a.75.75%200%200%201%200-1.5h.25v-2h-.25a.75.75%200%200%201-.75-.75M8%206a1%201%200%201%201%200-2%201%201%200%200%201%200%202%22/%3E%3C/svg%3E');--md-admonition-icon--tip:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M3.499.75a.75.75%200%200%201%201.5%200v.996C5.9%202.903%206.793%203.65%207.662%204.376l.24.202c-.036-.694.055-1.422.426-2.163C9.1.873%2010.794-.045%2012.622.26%2014.408.558%2016%201.94%2016%204.25c0%201.278-.954%202.575-2.44%202.734l.146.508.065.22c.203.701.412%201.455.476%202.226.142%201.707-.4%203.03-1.487%203.898C11.714%2014.671%2010.27%2015%208.75%2015h-6a.75.75%200%200%201%200-1.5h1.376a4.5%204.5%200%200%201-.563-1.191%203.84%203.84%200%200%201-.05-2.063%204.65%204.65%200%200%201-2.025-.293.75.75%200%200%201%20.525-1.406c1.357.507%202.376-.006%202.698-.318l.009-.01a.747.747%200%200%201%201.06%200%20.75.75%200%200%201-.012%201.074c-.912.92-.992%201.835-.768%202.586.221.74.745%201.337%201.196%201.621H8.75c1.343%200%202.398-.296%203.074-.836.635-.507%201.036-1.31.928-2.602-.05-.603-.216-1.224-.422-1.93l-.064-.221c-.12-.407-.246-.84-.353-1.29a2.4%202.4%200%200%201-.507-.441%203.1%203.1%200%200%201-.633-1.248.75.75%200%200%201%201.455-.364c.046.185.144.436.31.627.146.168.353.305.712.305.738%200%201.25-.615%201.25-1.25%200-1.47-.95-2.315-2.123-2.51-1.172-.196-2.227.387-2.706%201.345-.46.92-.27%201.774.019%203.062l.042.19.01.05c.348.443.666.949.94%201.553a.75.75%200%201%201-1.365.62c-.553-1.217-1.32-1.94-2.3-2.768L6.7%205.527c-.814-.68-1.75-1.462-2.692-2.619a3.7%203.7%200%200%200-1.023.88c-.406.495-.663%201.036-.722%201.508.116.122.306.21.591.239.388.038.797-.06%201.032-.19a.75.75%200%200%201%20.728%201.31c-.515.287-1.23.439-1.906.373-.682-.067-1.473-.38-1.879-1.193L.75%205.677V5.5c0-.984.48-1.94%201.077-2.664.46-.559%201.05-1.055%201.673-1.353z%22/%3E%3C/svg%3E');--md-admonition-icon--success:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M13.78%204.22a.75.75%200%200%201%200%201.06l-7.25%207.25a.75.75%200%200%201-1.06%200L2.22%209.28a.75.75%200%200%201%20.018-1.042.75.75%200%200%201%201.042-.018L6%2010.94l6.72-6.72a.75.75%200%200%201%201.06%200%22/%3E%3C/svg%3E');--md-admonition-icon--question:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M0%208a8%208%200%201%201%2016%200A8%208%200%200%201%200%208m8-6.5a6.5%206.5%200%201%200%200%2013%206.5%206.5%200%200%200%200-13M6.92%206.085h.001a.749.749%200%201%201-1.342-.67c.169-.339.436-.701.849-.977C6.845%204.16%207.369%204%208%204a2.76%202.76%200%200%201%201.637.525c.503.377.863.965.863%201.725%200%20.448-.115.83-.329%201.15-.205.307-.47.513-.692.662-.109.072-.22.138-.313.195l-.006.004a6%206%200%200%200-.26.16%201%201%200%200%200-.276.245.75.75%200%200%201-1.248-.832c.184-.264.42-.489.692-.661q.154-.1.313-.195l.007-.004c.1-.061.182-.11.258-.161a1%201%200%200%200%20.277-.245C8.96%206.514%209%206.427%209%206.25a.61.61%200%200%200-.262-.525A1.27%201.27%200%200%200%208%205.5c-.369%200-.595.09-.74.187a1%201%200%200%200-.34.398M9%2011a1%201%200%201%201-2%200%201%201%200%200%201%202%200%22/%3E%3C/svg%3E');--md-admonition-icon--warning:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M6.457%201.047c.659-1.234%202.427-1.234%203.086%200l6.082%2011.378A1.75%201.75%200%200%201%2014.082%2015H1.918a1.75%201.75%200%200%201-1.543-2.575Zm1.763.707a.25.25%200%200%200-.44%200L1.698%2013.132a.25.25%200%200%200%20.22.368h12.164a.25.25%200%200%200%20.22-.368Zm.53%203.996v2.5a.75.75%200%200%201-1.5%200v-2.5a.75.75%200%200%201%201.5%200M9%2011a1%201%200%201%201-2%200%201%201%200%200%201%202%200%22/%3E%3C/svg%3E');--md-admonition-icon--failure:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M2.344%202.343za8%208%200%200%201%2011.314%2011.314A8.002%208.002%200%200%201%20.234%2010.089a8%208%200%200%201%202.11-7.746m1.06%2010.253a6.5%206.5%200%201%200%209.108-9.275%206.5%206.5%200%200%200-9.108%209.275M6.03%204.97%208%206.94l1.97-1.97a.749.749%200%200%201%201.275.326.75.75%200%200%201-.215.734L9.06%208l1.97%201.97a.749.749%200%200%201-.326%201.275.75.75%200%200%201-.734-.215L8%209.06l-1.97%201.97a.749.749%200%200%201-1.275-.326.75.75%200%200%201%20.215-.734L6.94%208%204.97%206.03a.75.75%200%200%201%20.018-1.042.75.75%200%200%201%201.042-.018%22/%3E%3C/svg%3E');--md-admonition-icon--danger:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M9.504.43a1.516%201.516%200%200%201%202.437%201.713L10.415%205.5h2.123c1.57%200%202.346%201.909%201.22%203.004l-7.34%207.142a1.25%201.25%200%200%201-.871.354h-.302a1.25%201.25%200%200%201-1.157-1.723L5.633%2010.5H3.462c-1.57%200-2.346-1.909-1.22-3.004zm1.047%201.074L3.286%208.571A.25.25%200%200%200%203.462%209H6.75a.75.75%200%200%201%20.694%201.034l-1.713%204.188%206.982-6.793A.25.25%200%200%200%2012.538%207H9.25a.75.75%200%200%201-.683-1.06l2.008-4.418.003-.006-.004-.009-.006-.006-.008-.001q-.005%200-.009.004%22/%3E%3C/svg%3E');--md-admonition-icon--bug:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M4.72.22a.75.75%200%200%201%201.06%200l1%20.999a3.5%203.5%200%200%201%202.441%200l.999-1a.748.748%200%200%201%201.265.332.75.75%200%200%201-.205.729l-.775.776c.616.63.995%201.493.995%202.444v.327q0%20.15-.025.292c.408.14.764.392%201.029.722l1.968-.787a.75.75%200%200%201%20.556%201.392L13%207.258V9h2.25a.75.75%200%200%201%200%201.5H13v.5q-.002.615-.141%201.186l2.17.868a.75.75%200%200%201-.557%201.392l-2.184-.873A5%205%200%200%201%208%2016a5%205%200%200%201-4.288-2.427l-2.183.873a.75.75%200%200%201-.558-1.392l2.17-.868A5%205%200%200%201%203%2011v-.5H.75a.75.75%200%200%201%200-1.5H3V7.258L.971%206.446a.75.75%200%200%201%20.558-1.392l1.967.787c.265-.33.62-.583%201.03-.722a1.7%201.7%200%200%201-.026-.292V4.5c0-.951.38-1.814.995-2.444L4.72%201.28a.75.75%200%200%201%200-1.06m.53%206.28a.75.75%200%200%200-.75.75V11a3.5%203.5%200%201%200%207%200V7.25a.75.75%200%200%200-.75-.75ZM6.173%205h3.654A.17.17%200%200%200%2010%204.827V4.5a2%202%200%201%200-4%200v.327c0%20.096.077.173.173.173%22/%3E%3C/svg%3E');--md-admonition-icon--example:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M5%205.782V2.5h-.25a.75.75%200%200%201%200-1.5h6.5a.75.75%200%200%201%200%201.5H11v3.282l3.666%205.76C15.619%2013.04%2014.543%2015%2012.767%2015H3.233c-1.776%200-2.852-1.96-1.899-3.458Zm-2.4%206.565a.75.75%200%200%200%20.633%201.153h9.534a.75.75%200%200%200%20.633-1.153L12.225%2010.5h-8.45ZM9.5%202.5h-3V6c0%20.143-.04.283-.117.403L4.73%209h6.54L9.617%206.403A.75.75%200%200%201%209.5%206Z%22/%3E%3C/svg%3E');--md-admonition-icon--quote:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M1.75%202.5h10.5a.75.75%200%200%201%200%201.5H1.75a.75.75%200%200%201%200-1.5m4%205h8.5a.75.75%200%200%201%200%201.5h-8.5a.75.75%200%200%201%200-1.5m0%205h8.5a.75.75%200%200%201%200%201.5h-8.5a.75.75%200%200%201%200-1.5M2.5%207.75v6a.75.75%200%200%201-1.5%200v-6a.75.75%200%200%201%201.5%200%22/%3E%3C/svg%3E');}</style>
+
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#your-dashboard" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Orto" class="md-header__button md-logo" aria-label="Orto" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orto
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Your Dashboard
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jarokchinavi/ortocheck" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jarokchinavi/ortocheck
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../.." class="md-tabs__link">
+          
+  
+  
+  Get Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/optimization/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../input_scanners/anonymize/" class="md-tabs__link">
+          
+  
+  
+  Input Scanners
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../output_scanners/ban_competitors/" class="md-tabs__link">
+          
+  
+  
+  Output Scanners
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/overview/" class="md-tabs__link">
+          
+  
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../changelog/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../customization/add_scanner/" class="md-tabs__link">
+          
+  
+  
+  Customization
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Orto" class="md-nav__button md-logo" aria-label="Orto" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    Orto
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jarokchinavi/ortocheck" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jarokchinavi/ortocheck
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup_guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attacks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../best_practices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Best Practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent_protection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Protection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../job_card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Job Card
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../customer_data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customer Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ask_a_person/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Asks You First
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../link_check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Link Check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your Dashboard
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your Dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#first-start-make-your-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First start: make your account
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logging-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logging in
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Logging in">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#your-pin-and-remember-this-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your PIN and "Remember this device"
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#forgot-your-password" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forgot your password?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#every-choice-asks-are-you-sure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every choice asks "Are you sure?"
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The menu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#changes-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changes map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simple-start-and-proof-in-plain-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simple start and proof (in plain words)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Simple start and proof (in plain words)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#add-an-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add an assistant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-assistants-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An assistant's settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#switch-on-an-assistant-from-the-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Switch on an assistant from the dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#card-numbers-bank-account-numbers-id-numbers-and-warning-words-a-warning-not-a-silent-block" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Card numbers, bank account numbers, ID numbers and warning words: a warning, not a silent block
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Card numbers, bank account numbers, ID numbers and warning words: a warning, not a silent block">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#warning-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Warning words
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#products" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Products
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proof-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proof report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#receipt-for-one-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Receipt for one decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#checking-a-report-or-receipt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking a report or receipt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#monthly-report-by-email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monthly report by email
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#money-limits-who-decides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Money limits: who decides
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Money limits: who decides">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#after-a-store-reset-check-and-save-your-money-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After a store reset: "Check and save your money limits"
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-admin-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The admin token
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings-in-the-config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings in the config
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Settings in the config">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#behind-a-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behind a proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-it-is-kept" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it is kept
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phone_alerts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phone Alerts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/notebooks/local_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loading models from disk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/openai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenAI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/notebooks/langchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Langсhain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/rag/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Retrieval-augmented Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/notebooks/langchain_rag/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure RAG with Langchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/notebooks/llama_index_rag/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure RAG with LLamaIndex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/notebooks/langchain_agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Agents with Langchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/attacks/invisible_prompt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Invisible Prompt Test in OpenAI GPT-4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Scanners
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Input Scanners
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/anonymize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anonymize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/ban_code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BanCode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/ban_competitors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ban Competitors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/ban_substrings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ban Substrings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/ban_topics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ban Topics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/emotion_detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Emotion Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/gibberish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gibberish
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/invisible_text/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Invisible Text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/prompt_injection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt Injection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/regex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Regex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/sentiment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentiment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/token_limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Token Limit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../input_scanners/toxicity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Toxicity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output Scanners
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Output Scanners
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/ban_competitors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ban Competitors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/ban_substrings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ban Substrings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/ban_topics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ban Topics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/ban_code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ban Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/bias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/deanonymize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deanonymize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/emotion_detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Emotion Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/json/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/language_same/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language Same
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/malicious_urls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Malicious URLs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/no_refusal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    No Refusal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/reading_time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/factual_consistency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Factual Consistency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/gibberish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gibberish
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/regex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Regex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/relevance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relevance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/sensitive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sensitive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/sentiment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentiment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/toxicity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Toxicity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../output_scanners/url_reachability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    URL Reachability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customization
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Customization
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../customization/add_scanner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add scanner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="your-dashboard">Your dashboard</h1>
+<p>Orto has its own web page for your business at <code>/dashboard</code>, for example
+<code>https://orto.your-shop.example/dashboard</code>. You see what your AI assistants did, answer the
+actions that wait for you, and set money limits. It works on a phone and on a laptop.</p>
+<p>The dashboard has its <strong>own login for your business</strong>. It is not the admin token from the
+config and not anyone else's password.</p>
+<h2 id="first-start-make-your-account">First start: make your account</h2>
+<ol>
+<li>
+<p>Start Orto. The server console (the window or log where Orto runs) shows a box like this:</p>
+<div class="highlight"><pre><span></span><code>Orto dashboard, first start: no account yet.
+Open /dashboard/setup and type this one-time setup code:
+
+    3fa9c1-08be22-d41e7a-905c3b
+</code></pre></div>
+</li>
+<li>
+<p>Open <code>/dashboard/setup</code>. Type the setup code, your email address and a password.
+   The password needs at least 12 characters. A short sentence works well, for example
+   "green kettle on a quiet hill". Orto refuses passwords that are easy to guess.</p>
+</li>
+<li>Set up an <strong>authenticator app</strong> on your phone, for example Google Authenticator,
+   Microsoft Authenticator or 2FAS. Choose "enter a setup key" and type the key Orto shows.
+   Then type the 6-digit code from the app. (Scanning a QR code comes in a later version.)</li>
+<li>Orto shows <strong>10 backup codes</strong> once (the page cannot be opened again). Write them down and keep them somewhere safe. Each
+   one works once, in place of a code from the app, for example if you lose your phone.</li>
+</ol>
+<p>The setup code works once and stops after 24 hours. A restart makes a new one, but only
+while no account exists, and not within 2 minutes of the last start (then the console says
+the code was "already shown above"; wait and restart again). Each Orto install has one account. If Orto runs with several
+workers, only one of them shows the code; the others say it was "already shown".</p>
+<p><strong>Theme:</strong> the dashboard is dark by default. Choose Dark, Light or Same as my device in Settings, or with the Theme button in the top bar. It is remembered in a cookie on that device.</p>
+<h2 id="logging-in">Logging in</h2>
+<p>Logging in takes two steps:</p>
+<ol>
+<li>Your email address and password.</li>
+<li>A code from your authenticator app. You can also use one of your backup codes, or ask
+   for a code by email ("No phone? Email me a code").</li>
+</ol>
+<p>Orto never uses text messages (SMS).</p>
+<p>After 30 minutes without use you are logged out, and every login ends after 8 hours.</p>
+<h3 id="your-pin-and-remember-this-device">Your PIN and "Remember this device"</h3>
+<p>In <strong>Settings &gt; PIN</strong> press <strong>Set a PIN</strong> and choose a <strong>6-digit PIN</strong>; the "Are you sure?"
+page then needs your password and a current code. Easy PINs like <code>000000</code> or <code>123456</code> are refused.</p>
+<p>The PIN also replaces your password when you say Yes or change a limit. Until a PIN exists,
+the home page (Changes map) shows "Set a 6-digit PIN" and the login page shows "Remember this device"
+switched off ("needs a PIN first"). A wrong PIN or code on "Are you sure?" shows the same
+page again with the reason and how many tries are left; each code works once, so wait for the
+next code (up to 30 seconds).</p>
+<p>With a PIN set, the login page has a <strong>"Remember this device"</strong> box. On that phone or
+computer you then only type your PIN when you come back, for up to <strong>30 days</strong> after your
+full login (using the PIN does not add days). <strong>"Use my password instead"</strong> is always there.</p>
+<ul>
+<li>After <strong>5 wrong PINs</strong> in total (unlocking, "Yes, allow" and the pages below count
+  together), Orto forgets the device and you log in with password and code again.</li>
+<li>A plain <strong>Log out</strong> keeps the device remembered. <strong>Forget this device</strong> (on the PIN page) or
+  <strong>Remove</strong> (Settings, list of remembered devices) ends it at once.</li>
+<li>Changing your PIN or password, a password reset and <strong>log out everywhere</strong> forget every
+  device.</li>
+<li>A new phone or computer always needs the full login first.</li>
+<li>Remembering only works over <code>https://</code> (the browser drops the cookie on plain <code>http://</code>,
+  except on <code>localhost</code>).</li>
+<li>Orto keeps only a keyed hash of the device cookie, and the PIN is stored so that a copied
+  file alone cannot be tried against all PINs. Neither is ever written to a log.</li>
+</ul>
+<p>Face ID and fingerprint are not used: they come later with a phone app.</p>
+<p>After 5 wrong tries, Orto makes you wait before the next try. The wait doubles with every
+further wrong try, up to 15 minutes. Orto says "Please wait" when this happens. The wait
+counts:</p>
+<ul>
+<li>per address (internet connection) that the tries come from;</li>
+<li>per phone or laptop that logged in before. After a full login, Orto remembers that
+  device with a signed cookie. Wrong tries from somewhere else never make it wait.</li>
+</ul>
+<p>A stranger cannot lock you out. When many wrong tries come from many places, Orto does
+not tell anyone whether a password was right until the code from the app is right too.
+Your right password and your right code always work. (If you mistype your password
+during such an attack, you only find out at the second step.)</p>
+<h2 id="forgot-your-password">Forgot your password?</h2>
+<p>Open "Forgot your password?" on the login page and type your email address. Orto emails
+you a link. The link works once, for 30 minutes. Orto sends one link every 5 minutes and at most 3 an hour, and
+the newest 3 all work, so someone else asking for a link cannot make yours stop working.
+Wrong tries from strangers on the login page never block this page. To choose a new password you <strong>also</strong>
+need a code from your authenticator app or one of your backup codes. The link alone is
+not enough, and neither is a code sent by email.</p>
+<p>After a reset:</p>
+<ul>
+<li>every login (on every phone and laptop) is logged out;</li>
+<li>a raised money limit still waits 24 hours. Any raise that was already waiting now waits
+  at least 24 hours from the reset. So does every other waiting loosening: a newly trusted
+  website, a website taken off the blocked list, a looser line in an assistant's rules
+  file, a newly trusted payee and an assistant waiting to be switched on (and a newly
+  trusted email address);</li>
+<li>the reset is written in the logbook.</li>
+</ul>
+<p>For this, the config needs your site's address and your own mail server (see below).</p>
+<h2 id="every-choice-asks-are-you-sure">Every choice asks "Are you sure?"</h2>
+<p>Any choice you make on the dashboard first shows an <strong>"Are you sure?"</strong> page: Yes or No on
+a waiting action, cancelling a raise, saving money limits, adding an assistant, making a
+proof report or a receipt, and every setting. Nothing
+changes until you press the button on that page. The page works once and stops after 5
+minutes.</p>
+<p><strong>With a PIN set:</strong></p>
+<ul>
+<li><strong>"Yes, allow"</strong> on a waiting action (and "Allow this once" on a link) also asks your
+  <strong>PIN</strong>. "No, block" asks nothing.</li>
+<li><strong>Raising money limits</strong>, <strong>"Always trust this website"</strong>, taking a website off the
+  blocked list, <strong>"Add payee"</strong> / <strong>"Always trust this payee"</strong>, adding a trusted email
+  address / <strong>"Always trust this address"</strong>, <strong>"Switch on"</strong> an
+  assistant and a looser assistant setting (replies to any address, small refunds alone
+  again) ask your <strong>PIN and a current code</strong> (no password). Raises, newly trusted
+  websites and payees, looser settings and switch-ons still start after 24 hours and can
+  be cancelled. A backup code can stand in for the code, never for the PIN.</li>
+<li><strong>Lowering money limits</strong> (a save that raises nothing) asks only your <strong>PIN</strong> and "Are
+  you sure?", so you can lower limits fast in an emergency, also on a phone without the
+  authenticator app.</li>
+</ul>
+<p><strong>Without a PIN</strong>, these ask your password and a current code instead; lowering money
+limits asks only your password (no code).</p>
+<p>Changing your password or PIN, making new backup codes and moving to a new
+authenticator app always ask for <strong>your password and a current code</strong>. Only your own wrong
+tries on this login can make you wait here; then Orto says "Please wait" and the same
+"Are you sure?" page still works after the wait.</p>
+<p><strong>Moving to a new authenticator app</strong>: after "Are you sure?", Orto shows the new key
+<strong>once</strong>. Add it to the new app and type the code it shows, within 10 minutes, on the same
+login. Until then the old app keeps working.</p>
+<p>Your AI assistant's own actions never get an "Are you sure?" page. Orto decides those
+with your rules.</p>
+<h2 id="the-menu">The menu</h2>
+<p>The home page is the <strong>Changes map</strong> (see below). Its first branch, <strong>Waiting for you</strong>,
+holds everything that waits for your Yes or No: actions, held links and payees, raised money
+limits and looser changes that wait 24 hours. No answer in time counts as No. A small
+number at the top shows how many things wait.</p>
+<ul>
+<li><strong>Changes map</strong> (home): today's numbers, what waits for you, and one assistant with the
+  parts of its rules; open a part to see what changed (see below).</li>
+<li><strong>Assistants &amp; rules</strong>: each AI assistant with its rules (assistant rules), its money limits,
+  <strong>Add assistant</strong>, and a link to <strong>Products</strong>.</li>
+<li><strong>Products</strong>: the slide switches for the Link check, the Sensitive-data warning, Warning
+  words and Trusted recipients (see below).</li>
+<li><strong>Trusted websites</strong>: the websites your assistants may open links to, and the blocked
+  ones. Trusting a website waits 24 hours.</li>
+<li><strong>Trusted payees</strong>: the people and companies your assistants may pay. Trusting a payee
+  waits 24 hours. Coming soon: a <strong>Suppliers</strong> tab with a note and limits for each
+  supplier (it is not switched on yet).</li>
+<li><strong>Suggestions</strong>: when you type in an Add box (warning words, recipients, websites,
+  payees), a short list shows what is already in the system. If the same thing is already
+  there, the Add button stays off and the server refuses it too ("Already in the system.
+  Remove it first to add it again"). A bank account number is only shown when you typed all
+  of it, and then masked.</li>
+<li><strong>Warning words</strong> also match plurals (invoice, invoices; IBAN, IBANs; account numbers).</li>
+<li><strong>Look-alike links</strong>: a link that is one letter away from a trusted site, or holds its name
+  inside a longer name, waits for you ("Looks a lot like ...: check it is the real one").
+  Real tricks (a 1 for an l, mixed alphabets, the site name as a subdomain) stay blocked.</li>
+<li><strong>Trusted recipients</strong>: exact email addresses (never a whole domain) your assistants may
+  write to without your Yes, for an assistant that "replies only to the customer". Trusting
+  an address waits 24 hours (you can cancel); removing one works at once. A held message
+  to an unknown address offers <strong>"Always trust this address"</strong> on the Waiting page. Orto
+  keeps only a keyed hash and shows the address masked (like <code>bo***@example.com</code>).</li>
+<li><strong>Warning words</strong>: words or short phrases that make a message wait for your Yes (see
+  below). Adding one works at once; removing one needs your PIN and a code and waits 24
+  hours.</li>
+<li><strong>Logbook</strong>: every decision, newest first, with a plain status (Allowed, Blocked, Waiting
+  for you, Allowed, but cleaned) and the reason in one line. Older rows from before Dec 7 may
+  read "Would block (trial)". The
+  logbook keeps no message or customer text. <strong>Receipt</strong> on a row makes a sealed proof of
+  that one decision.</li>
+<li><strong>Reports</strong>: sealed proof reports, and the monthly report email.</li>
+<li><strong>Settings</strong> (at the bottom of the menu): change your password, make new backup codes,
+  move to a new authenticator app, log out everywhere else, turn on alerts on this device
+  (see <a href="../phone_alerts/">Phone alerts</a>).</li>
+</ul>
+<p>Alerts pile up: every waiting thing (an action, a held link or payee, a 24 h change) has its
+own alert, and it stays until that thing is finished. Then it turns into a short quiet note
+("Done: answered.", "Cancelled.", or "No longer waiting." when Orto cannot tell for sure why) that goes away at the next alert.
+At most 5 alerts show one by one; the rest are counted in one "N more actions wait for your Yes or No." alert. The dashboard still shows everything.</p>
+<p>On a phone the menu is a button at the top that opens the list.</p>
+<h2 id="changes-map">Changes map</h2>
+<p><strong>Changes map</strong> (the home page, and a button on each assistant under Assistants &amp; rules)
+shows one assistant at the top, with the parts of its rules as tiles below it: Actions,
+Money limits, Links / websites, Payees, Customer data &amp; replies, Needs a person, Mode &amp; end
+date, and Notes. At first only the parts are shown; click a part to open it and see its
+lines. Click it again or choose <strong>Close</strong> to fold it away.</p>
+<ul>
+<li>A part that changed <strong>lights up</strong> and shows a small number: how many times it changed.
+  <strong>Amber</strong> means a looser change is still waiting its 24 hours; <strong>teal</strong> means the change
+  is in force. Parts that never changed stay plain.</li>
+<li>An open part (it works without JavaScript) shows what changed:
+  the old and the new value, stricter or looser, waiting, active or cancelled, and when.
+  A waiting change has <strong>Cancel this change</strong> (it asks "Are you sure?", the old rule stays).</li>
+<li><strong>Your notes</strong> (your own memory): on any node you can add, edit and delete a short note
+  (plain text, at most 500 characters, no "Are you sure?"). The node shows a small square
+  with the number of notes; the <strong>Notes</strong> branch collects them all. Notes never change what
+  an assistant may do. They are kept encrypted in <code>orto_owner_notes.db</code> (reset on purpose
+  with <code>python -m orto reset-store owner_notes --yes-i-am-sure</code>).</li>
+<li>On a small screen the tiles stack, one per row.</li>
+</ul>
+<h2 id="simple-start-and-proof-in-plain-words">Simple start and proof (in plain words)</h2>
+<h3 id="add-an-assistant">Add an assistant</h3>
+<p>Open <strong>Assistants &amp; rules</strong> and choose <strong>Add assistant</strong>. Pick one of three ready-made
+Assistant rules:</p>
+<ul>
+<li><strong>Customer support</strong>: answers questions, looks up a customer's ticket, sends short
+  replies. Your AI assistant does small refunds on its own (up to 20 EUR each, 50 EUR a
+  day); for larger ones Orto asks you first, and never more than 200 EUR each. Once it
+  has read a ticket, its replies go only to that customer's own email address or phone
+  number (<code>replies only to the customer with: send_reply</code>); searching the help pages and
+  refunds send nothing out.</li>
+<li><strong>Sales questions</strong>: answers questions about products and prices, books a call with
+  your sales team (that waits for your Yes). Moves no money.</li>
+</ul>
+<p>All three have the line <code>replies only to the customer</code>: a reply, email or text message
+goes only to the customer the assistant talks with (the <code>customer_contact</code> your own system
+sends with each check) and to your own addresses and numbers (<code>internal domain:</code>,
+<code>internal address:</code>, <code>internal number:</code>). A message to any other address or number waits
+for your Yes (PIN, on the dashboard only; the admin key cannot say Yes to it).
+- <strong>Bookings</strong>: shows free times, makes, moves and cancels appointments (cancelling waits
+  for your Yes). Moves no money. Once it has looked up a booking, its replies go only to
+  that customer; the booking actions send nothing out.</p>
+<p>The card is shown as plain lines in a text box. You may change it, but only to make it
+<strong>stricter</strong>: remove actions, lower amounts, end it sooner (at most 90 days from today),
+add "needs a person for:" lines (card syntax for: Orto asks you first), and change the name, job id and job text. A line that allows
+more than the ready-made card (a new action, a higher amount, an email domain, "mode:
+enforce") is refused, with the reason. Orto reads the text with the same checks as every
+Assistant rules file: a line it does not understand is refused, never guessed.</p>
+<p>Under the card, two choices:</p>
+<ul>
+<li><strong>Who replies may go to</strong>: "Replies only to the customer it talks with" (the default)
+  or "Replies may go to any address" (looser: it shows in red when you switch the
+  assistant on, which asks your PIN and a code and waits 24 hours).</li>
+<li><strong>Small refunds</strong> (Customer support): "Small refunds go automatically within the
+  AI-alone limits" (the default, as before) or "Every refund waits for my Yes" (card line
+  <code>every refund waits for my Yes</code>; the money limits still apply on top).</li>
+</ul>
+<h3 id="an-assistants-settings">An assistant's settings</h3>
+<p>Each assistant has a <strong>Settings</strong> button under <strong>Assistants &amp; rules</strong> with the same two
+choices. Stricter (replies only to the customer; every refund waits) works at once after
+"Are you sure?". Looser (replies to any address; small refunds alone again) asks your PIN
+and a code, sends an alert and starts after 24 hours (cancel it under "Waiting for you" on the home page). Orto
+writes the change into the assistant's card file; the 24 hours are the same rule as for
+every looser line in a rules file. For an assistant from the config (<code>job_cards</code>) the page
+only shows the settings: the person who runs the server changes the lines in its file.</p>
+<p>A new assistant starts with <code>mode: enforce</code>. Its rules apply from the first minute:
+blocks are blocked and waits wait for your Yes (hard money limits, "only my payees",
+"only my links", dangerous links, customer data). After "Are you sure?", Orto saves
+the card in the folder <code>orto_new_cards</code> next to the logbook (file mode 0600). Then switch
+it on from the dashboard (below). The person who runs the server can still do it the old
+way instead: add the file to <code>job_cards</code> in the config, give the assistant its own token
+under <code>helper_tokens</code>, and restart.</p>
+<h3 id="switch-on-an-assistant-from-the-dashboard">Switch on an assistant from the dashboard</h3>
+<p>Under <strong>Assistants &amp; rules</strong>, each new card shows where it stands:</p>
+<ul>
+<li><strong>Switch on</strong>: Orto reads the rules file again (the same checks as every assistant rules) and
+  shows what the assistant may do. Type your PIN and a code from your authenticator app
+  (no PIN set yet: your password and a code). It starts <strong>after 24 hours</strong>; you get an
+  alert, and it is in the logbook.</li>
+<li><strong>Waiting</strong> (time left, <strong>Cancel</strong>): you can cancel until the 24 hours are over. A
+  password reset pushes a waiting switch-on back to at least 24 hours from the reset.</li>
+<li><strong>On</strong>: no restart and no config change are needed. Choose <strong>Show its key (once)</strong>
+  (asks your PIN): Orto makes the assistant's token and shows it only this one time. Put it
+  in your assistant's system as its bearer token. Orto keeps only a keyed hash, so it
+  cannot show it again; <strong>Make a new key</strong> replaces it, and the old one stops at once.</li>
+<li><strong>Pause</strong> stops it at once (its token is kept; switching it on again waits 24 hours).
+  <strong>Switch off</strong> stops it at once and its token no longer works. Both ask only "Are you
+  sure?".</li>
+</ul>
+<p>Orto checks the card file once more when the 24 hours are over. If the file was changed
+while it waited (or before its first use), the assistant is not switched on and the logbook
+says so. Once it is on, you may edit its card file on the server: the token stays, no
+restart is needed, stricter lines (for example removing an action) work at once, and
+looser lines wait 24 hours under <strong>Waiting for you</strong> on the home page ("Looser rule waiting", with
+<strong>Cancel this change</strong>), like a raised money limit. A card file that is gone or no longer
+parses stops the assistant.</p>
+<p>The server's config stays in charge: its <code>job_cards</code> work as before and win if a new card
+has the same name, and <code>switch_on: false</code> under <code>dashboard:</code> turns this off (assistants
+switched on from the dashboard then stop working). The list is kept in the sealed store
+<code>orto_switched_on.db</code> next to the logbook (key file 0600); a row changed outside Orto
+blocks these assistants instead of guessing (<code>python -m orto reset-store assistants
+--yes-i-am-sure</code> starts it over, written to the logbook).</p>
+<h3 id="card-numbers-bank-account-numbers-id-numbers-and-warning-words-a-warning-not-a-silent-block">Card numbers, bank account numbers, ID numbers and warning words: a warning, not a silent block</h3>
+<p>When an assistant's action holds a payment card number, a bank account number (an IBAN) or
+an ID number (like a social security number), Orto does not send it. With assistant rules and the dashboard, it <strong>waits for
+you</strong> on the Waiting page with a red warning, for example "This message contains a card
+number. Send it?". Only you, logged in to the dashboard (password, second step and PIN),
+can say Yes; your assistants never can. Your Yes is for
+exactly that message, once: a changed message waits again. This happens even for a trusted
+email address. The logbook writes the wait, your Yes or No and the send, never the number;
+the Waiting page shows no number either. A bank account number (IBAN) is found with or
+without spaces, dashes (also long and non-breaking dashes), dots, slashes, commas, colons
+or middle dots between its parts, in capitals or small letters, and with a space after the
+country letters ("DE 89 3704 ..."); it counts only when it is a real IBAN (the right length
+for its country and correct check digits); the warning says "This message
+contains a bank account number (IBAN). Send it?" and an IBAN is only ever shown as its first
+4 and last 4 characters. Orto does not look for other account numbers.</p>
+<p>A payment waits too when it holds a second account number, an ID number or a warning word
+besides the payee's own bank account. Only the IBAN in the payee or IBAN field of a payment
+itself is let through without a wait.</p>
+<p><strong>Limits you should know.</strong> Orto finds card and bank account numbers written in the formats
+above. It does not find them when the writer hides them on purpose in other ways: spelled
+out in letters, one letter per space, written backwards, as HTML codes (&amp;#52;...) or in
+hex, or with more than three separator characters between two digits or letters. Card
+numbers are found with spaces, dots, dashes, slashes, commas, colons, semicolons, bars and
+middle dots between the digit groups. The warning is a strong speed bump for a tricked
+assistant, not a wall; that is why a message that holds a secret is always blocked, and why
+you decide each Yes yourself.</p>
+<h4 id="warning-words">Warning words</h4>
+<p>The <strong>Warning words</strong> page (in the menu) holds a list of words or short phrases. A message
+that contains one of them waits for your Yes in the same way, for example "This message
+contains the word "invoice". Send it?". The list starts with: invoice, bank details, IBAN,
+account number, payment link, routing number. Capital letters do not matter, and only
+whole words count ("invoice" catches "Invoice 12", not "invoices"). A word is 2 to 40
+characters (letters, digits, spaces, hyphens), at most 50 words.</p>
+<p>Every word has a <strong>slide switch</strong> (green and "On", or grey and "Off").</p>
+<ul>
+<li><strong>Adding</strong> a word works at once and it starts On.</li>
+<li>Sliding a word <strong>On</strong> works at once.</li>
+<li>Sliding a word <strong>Off</strong> asks for your PIN and a code (no PIN yet: your password and a
+  code), then waits 24 hours; until then the switch still shows On with "Switching off in
+  23 h", the word keeps warning, and <strong>Cancel</strong> works. A word that is Off does not warn.</li>
+<li>A word that is Off can be <strong>Deleted</strong> at once (it protects nothing). A word that is On
+  has no Delete button; the server refuses a Delete for it.</li>
+<li>The list holds at most 50 words, On or Off.</li>
+<li>Only the dashboard changes the list: your assistants cannot. If the
+  file that holds it is damaged, the starter list applies, all On (<code>python -m orto
+  reset-store warning_words --yes-i-am-sure</code> starts it over). An older file from before the
+  switches is read as it is: every old word is On.</li>
+<li>The logbook writes every add, switch-off request, cancel, switch-off, switch-on and delete, and every wait caused
+  by a word (the word, never the message). The words apply to what the assistant sends out
+  (the action's arguments), and only where a message can wait for your Yes. Switching the
+  <strong>Sensitive-data warning</strong> off (see Products) switches the bank account check and the
+  warning words off too.</li>
+</ul>
+<p>Passwords, keys and tokens are never released: they stay blocked. Without assistant rules (or
+without a place for your Yes) a card number or ID number stays blocked as before.</p>
+<h3 id="products">Products</h3>
+<p>The <strong>Products</strong> page (in the menu, after <strong>Assistants &amp; rules</strong>) is the one place where you
+turn each product on or off. <strong>Assistants &amp; rules</strong> only has a one-line link to it. It has
+three parts:</p>
+<ul>
+<li><strong>Always on</strong>: the allowed-actions list, the secrets block, the money limits, the job
+  card rules and the logbook. They have no switch: nothing can switch them off.</li>
+<li><strong>Products you can switch</strong>: the <strong>Link check</strong>, the <strong>Sensitive-data warning</strong> (card
+  numbers, bank account numbers and ID numbers), <strong>Warning words</strong> and <strong>Trusted
+  recipients</strong>. Each has a <strong>slide switch</strong> (green "On" or grey "Off") and one plain
+  sentence. Sliding it <strong>On</strong> works at once. Sliding it <strong>Off</strong> asks for your PIN and a code
+  from your authenticator app (no PIN yet: your password and a code) and then waits 24
+  hours; until then it still shows On with "Switching off in 23 h", and you can press
+  <strong>Cancel</strong>; the product keeps running meanwhile. The one exception is <strong>Trusted
+  recipients</strong>: switching it off makes Orto stricter (a message to any address other than the
+  customer's own waits for your Yes, as if the list were empty), so it asks for your PIN and
+  a code but works at once; the addresses on the list are kept, and sliding it back On works
+  at once. Trusted websites and Trusted payees have no switch: they follow the assistant rules.
+  Only the dashboard can change a switch: your assistants cannot. If the
+  file that remembers the choices is damaged, Link check, Sensitive-data warning and Warning
+  words stay on, and Trusted recipients counts as off (the stricter state: nothing but the
+  customer gets a message without waiting); the page says so. If the file of trusted
+  addresses is damaged, Orto still starts, no address is trusted, and the Trusted recipients
+  and Products pages say so and what to do (ask the person who runs the server to run
+  <code>python -m orto reset-store recipients --yes-i-am-sure</code>). Switching <strong>Sensitive-data
+  warning</strong> off also switches the Warning words off, and an assistant without rules from you
+  (no place for your Yes) then no longer has card and bank account numbers blocked.</li>
+<li><strong>Coming soon</strong>: a list of names only (only "Message checks"). These products are not
+  part of this version yet and cannot be switched on.</li>
+</ul>
+<p>A product that is switched off disappears from the menu (Warning words, Trusted recipients)
+and its page says "This product is switched off. Switch it on in Products." The Waiting page
+does not offer "Always trust this address" while Trusted recipients is off. Every request,
+cancel and change is written to the <strong>Logbook</strong>.</p>
+<h3 id="proof-report">Proof report</h3>
+<p>Open <strong>Reports</strong>, choose the first and the last day, and choose <strong>Make proof report</strong>. After
+"Are you sure?" you get a report with, per assistant: how many actions were <strong>allowed</strong>,
+<strong>blocked</strong>, <strong>needed you</strong>, <strong>cleaned</strong> and (old rows from before Dec 7) <strong>would block
+(trial)</strong>; the most common
+reasons for blocking; and whether the logbook chain checks out (<strong>verified: yes or no</strong>).
+Download it as a <strong>web page (HTML)</strong> and as <strong>data (JSON)</strong>. Both hold the same sealed data.</p>
+<p>A report holds no message, answer or customer text. Days are UTC days. If the last day
+is today or later, the period is not over yet: the report says <strong>PARTIAL</strong> and up to which
+moment it counted, and that is part of the sealed data.</p>
+<h3 id="receipt-for-one-decision">Receipt for one decision</h3>
+<p>In the <strong>Logbook</strong>, choose <strong>Receipt</strong> on a row. After "Are you sure?" you get a sealed
+receipt: when, which check, the verdict, the rule and Orto's own reason, the record's place
+and hash in the logbook, and whether the logbook checks out. It holds no message, answer
+or customer text, so you can share it, for example with a customer who asks why something
+was blocked.</p>
+<h3 id="checking-a-report-or-receipt">Checking a report or receipt</h3>
+<p>Each report and receipt carries a <strong>seal</strong>. On the Orto server, or on any computer with a
+copy of the logbook key file (<code>orto_audit.db.key</code>), run:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>orto.audit<span class="w"> </span>verify-report<span class="w"> </span>orto-proof-report-1a2b3c4d5e6f.json
+</code></pre></div>
+<p>It works offline and needs only the key file. It says <strong>OK</strong> and shows what the sealed
+data says, or <strong>NOT OK</strong> with the reason. Everything you see in the file is made from the
+sealed data, and the check compares the <strong>whole</strong> file with what Orto writes, byte for
+byte. So any change (a number, a word, a capital letter, even one space, or a second
+sealed block hidden somewhere) makes the check fail. Keep the key file secret: whoever has it can also make
+reports.</p>
+<h3 id="monthly-report-by-email">Monthly report by email</h3>
+<p>At the start of each month Orto emails your account's address a sealed report of the
+month before. Orto checks this at most once an hour, when the API or the dashboard is
+used. Each email names:</p>
+<ul>
+<li>the seal of the <strong>previous</strong> monthly report, and</li>
+<li>the logbook's newest record (the <strong>chain head</strong>).</li>
+</ul>
+<p>If Orto was wiped or reset (a new, empty logbook), it no longer knows the previous report,
+so the next email says <strong>"Previous report missing"</strong>. The very first email says this too;
+after that it should never appear. Keep the emails: together they show the logbook was not
+quietly started over. To check an email, save the whole email text, or only the part between
+the two marker lines (the lines included), to a file and run <code>verify-report</code> on it. A
+change to any word of the email makes the check fail.</p>
+<p>If email is not set up (the <code>smtp</code> settings), the home page (Changes map) and <strong>Reports</strong> show a warning:
+monthly reports are not emailed. Make a proof report on the Reports page instead. If an
+email could not be sent, the warning says so, and Orto tries again later.</p>
+<h2 id="money-limits-who-decides">Money limits: who decides</h2>
+<p>Open <strong>Assistants &amp; rules</strong>, then <strong>Money limits</strong>. Each type of payment has its own row:
+<strong>Refunds</strong> (money back to a customer for an order) and <strong>Payments to
+suppliers</strong> (paying a supplier's invoice). Each row shows three coloured zones that say who
+decides, three boxes, and one plain sentence, for example: "Up to 20 EUR, the AI assistant
+refunds on its own. From 20 to 200 EUR, it asks you first. Over 200 EUR, never."</p>
+<table>
+<thead>
+<tr>
+<th>Box</th>
+<th>Zone</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pays by itself up to: each time</td>
+<td>green</td>
+<td>Up to this amount, your AI assistant does it on its own. Above it, Orto asks you first: nothing happens until you say Yes or No.</td>
+</tr>
+<tr>
+<td>Pays by itself up to: per day</td>
+<td>green</td>
+<td>Up to this total per day, your AI assistant does it on its own. Above it, Orto asks you first.</td>
+</tr>
+<tr>
+<td>Never, even with your Yes</td>
+<td>red</td>
+<td>Above this amount Orto <strong>blocks</strong> the action, even if you say Yes.</td>
+</tr>
+</tbody>
+</table>
+<p>Between the green and the red amount is the amber zone: Orto asks you first.</p>
+<p>A row <strong>All money together</strong> has the limits for every kind of money action added up.
+An empty box means "none". For "Pays by itself up to" that means Orto always asks you first. For
+"Never, even with your Yes" it means there is no hard limit in that row.</p>
+<ul>
+<li>The <strong>assistant rules are the ceiling</strong>. You can make a limit stricter here, or raise it back up
+  to what the assistant rules say. You cannot go above the assistant rules. Only the person who runs
+  Orto can change the assistant rules.</li>
+<li>If the assistant rules themselves become stricter (for example in an emergency), that applies at
+  once, also when you had set something else here. Orto always uses the stricter of the
+  two.</li>
+<li><strong>Lowering</strong> a limit works at once. It asks only your PIN and "Are you sure?" (no
+  PIN set: your password); raising asks your PIN and a code.</li>
+<li><strong>Raising</strong> a limit waits <strong>24 hours</strong>, like a bank does. Until then the old limit stays.
+  The waiting raise shows on the money page and under "Waiting for you" on the home page with a <strong>Cancel</strong>
+  button. A cancelled raise does not come back.</li>
+<li>What you set here is remembered. Assistant rules that allow more do not undo it.</li>
+<li>Under the boxes you see the latest money decisions of that assistant.</li>
+</ul>
+<h3 id="after-a-store-reset-check-and-save-your-money-limits">After a store reset: "Check and save your money limits"</h3>
+<p>When the person who runs the server resets a money or trust store on purpose
+(<code>python -m orto reset-store limits</code>, or <code>money</code>, <code>payees</code>, <code>sites</code>, <code>card_changes</code>),
+the protections in it are gone (your lowered limits, waiting raises, trusted payees and
+websites). So until you have looked at the limits again:</p>
+<ul>
+<li><strong>every</strong> payment and refund of every assistant waits for your Yes, also small ones
+  that would go alone; the "never" limits still block;</li>
+<li>at the next start Orto ends every dashboard login and forgets every remembered device:
+  log in with your password and a code from your authenticator app (the PIN alone does
+  not open the dashboard); you get an alert, and it is in the logbook;</li>
+<li>every page shows <strong>"Check and save your money limits"</strong>. Open each assistant's <strong>Money
+  limits</strong>, check the boxes and press <strong>Save limits</strong> (your PIN and a code), also when you
+  change nothing. From then on that assistant's money follows its limits again.</li>
+</ul>
+<p>Orto reads this from the logbook, so it works after a restart and in every worker. Without
+a logbook Orto cannot tell a reset from a first start.</p>
+<h2 id="the-admin-token">The admin token</h2>
+<p>The admin token from the config is for programs (the API), for example to read the
+logbook or answer from your own tools. It does not log in to the dashboard. Once your
+account exists, the old <code>/approvals</code> page no longer takes the admin token: it shows a link
+to the home page of the dashboard, where <strong>Waiting for you</strong> is.</p>
+<p>A program with the admin token can answer plain waiting actions (Yes or No) through the
+API <strong>without</strong> the two-step login. It can <strong>never</strong> say Yes to a payment held by "only my
+payees", to an action held by "only my links", to a reply to an address that is not the
+customer's or to an action with a card number or ID number in it: the API (and the old <code>/approvals</code> page) refuses with "Approve this on your
+dashboard (PIN)", where the account or the link reason is shown. No still works. It
+can <strong>start</strong> a looser trust change (trust a website, take a website off the blocked
+list, trust a payee, or "Always trust" from a held link or payment) only together with the
+dashboard owner's password: send <code>owner_password</code> in the request body. Without it, with a
+wrong one, or before the dashboard account exists, the API refuses with a plain message and
+nothing is changed. Wrong passwords count toward the same lockout as the dashboard login.
+The change still waits 24 hours, sends the alert and can be cancelled; the logbook says
+"started via admin key + owner password" (never the password). Removing a payee or website,
+blocking a website and cancelling a
+waiting change still work with the admin token. A money action checked with the admin token and no assistant
+(no assistant rules) are always blocked: money only moves for an assistant with its own assistant rules,
+token and limits. Keep the admin token as secret as a password, and give it only to your
+own tools.</p>
+<h2 id="settings-in-the-config">Settings in the config</h2>
+<div class="highlight"><pre><span></span><code><span class="nt">dashboard</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">site_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://orto.your-shop.example</span><span class="w">   </span><span class="c1"># needed for the forgot-password link</span>
+<span class="w">  </span><span class="nt">secure_cookie</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">                       </span><span class="c1"># when a proxy in front of Orto ends https</span>
+<span class="w">  </span><span class="nt">smtp</span><span class="p">:</span><span class="w">                                     </span><span class="c1"># your own mail server</span>
+<span class="w">    </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.your-shop.example</span>
+<span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">587</span>
+<span class="w">    </span><span class="nt">security</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">starttls</span><span class="w">                      </span><span class="c1"># or "tls" for port 465</span>
+<span class="w">    </span><span class="nt">username</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orto@your-shop.example</span>
+<span class="w">    </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${SMTP_PASSWORD:}</span><span class="w">             </span><span class="c1"># keep the password in an environment variable</span>
+<span class="w">    </span><span class="nt">from_address</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orto@your-shop.example</span>
+<span class="w">  </span><span class="nt">switch_on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">                           </span><span class="c1"># false: no switching on assistants from here</span>
+</code></pre></div>
+<p>Orto uses <code>site_url</code> for the link in the email. It never takes the address from the
+request, so nobody can make Orto send a link that points to another site. Orto always
+sends mail over an encrypted connection. When you open the link, Orto moves the token
+from the address bar into a short-lived cookie.</p>
+<h3 id="behind-a-proxy">Behind a proxy</h3>
+<p>The wait after wrong tries counts per client address. If a proxy (for example nginx or a
+load balancer) sits in front of Orto, every visitor seems to come from the proxy. Then
+tell Orto which proxy it may trust for the real address (the <code>X-Forwarded-For</code> header):
+set the environment variable <code>FORWARDED_ALLOW_IPS</code> to the proxy's address, for example
+<code>FORWARDED_ALLOW_IPS=10.0.0.5</code>. The default is <code>127.0.0.1</code> (a proxy on the same machine).
+Never use <code>*</code>: then anyone can make up an address and skip the wait.</p>
+<h2 id="where-it-is-kept">Where it is kept</h2>
+<p>The account is kept in <code>orto_accounts.db</code>, next to the logbook. Its key is in
+<code>orto_accounts.db.key</code>, which only Orto can read (file mode 0600).</p>
+<ul>
+<li>The password is stored as a slow hash (scrypt), never as it is.</li>
+<li>The authenticator key is stored encrypted.</li>
+<li>Backup codes, login cookies, email codes and reset links are stored only as keyed hashes.</li>
+<li>Logins and "Are you sure?" pages carry a keyed tag. A row changed outside Orto is refused.</li>
+<li>If anyone changes the file outside Orto, Orto refuses to start. It does not guess.</li>
+<li>If anyone puts an older copy of the file back while Orto runs (for example to make a
+  used backup code work again), Orto notices and refuses. This holds for every store.</li>
+</ul>
+<p>To start over on purpose, stop Orto and run
+<code>python -m orto reset-store accounts --yes-i-am-sure</code>. This is written to the logbook.
+The next start prints a new setup code.</p>
+<h2 id="not-yet">Not yet</h2>
+<ul>
+<li>A QR code to scan (you type the key for now).</li>
+</ul>
+
+
+
+
+
+
+
+  
+    
+  
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Last update">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 19, 2026 21:24:38 UTC">December 19, 2026</span>
+  </span>
+
+    
+    
+    
+    
+  </aside>
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Maintained by <a href="https://github.com/jarokchinavi/ortocheck">the Orto authors</a>.
+
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/jarokchinavi/ortocheck" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.path", "content.code.annotate", "toc.follow", "toc.integrate", "navigation.top", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
