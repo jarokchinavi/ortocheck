@@ -80,11 +80,11 @@ dev = [
 ]
 
 [project.urls]
-homepage = "https://github.com/jarokchinavi/orto"
-documentation = "https://jarokchinavi.github.io/orto/"
-repository = "https://github.com/jarokchinavi/orto"
-issues = "https://github.com/jarokchinavi/orto/issues"
-changelog = "https://jarokchinavi.github.io/orto/changelog/"
+homepage = "https://github.com/jarokchinavi/ortocheck"
+documentation = "https://jarokchinavi.github.io/ortocheck/"
+repository = "https://github.com/jarokchinavi/ortocheck"
+issues = "https://github.com/jarokchinavi/ortocheck/issues"
+changelog = "https://jarokchinavi.github.io/ortocheck/changelog/"
 
 [tool.setuptools]
 packages = {find = {where=["."], include=["orto", "orto.*"]}}

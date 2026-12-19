@@ -32,7 +32,7 @@ pip install orto
 
 **Examples**:
 
-- Get started with [ChatGPT and Orto](https://github.com/jarokchinavi/orto/blob/main/examples/openai_api.py).
+- Get started with [ChatGPT and Orto](https://github.com/jarokchinavi/ortocheck/blob/main/examples/openai_api.py).
 
 ## Community, Contributing, Docs & Support
 
@@ -44,9 +44,9 @@ we would love to have you as part of our community.
 - Give us a ⭐️ github star ⭐️ on the top of this page to support what we're doing,
   it means a lot for open source projects!
 - Read our
-  [docs](https://jarokchinavi.github.io/orto/)
+  [docs](https://jarokchinavi.github.io/ortocheck/)
   for more info about how to use and customize Orto, and for step-by-step tutorials.
 - Post a [Github
-  Issue](https://github.com/jarokchinavi/orto/issues) to submit a bug report, feature request, or suggest an improvement.
-- To contribute to the package, check out our [contribution guidelines](https://github.com/jarokchinavi/orto/blob/main/CONTRIBUTING.md), and open a PR.
+  Issue](https://github.com/jarokchinavi/ortocheck/issues) to submit a bug report, feature request, or suggest an improvement.
+- To contribute to the package, check out our [contribution guidelines](https://github.com/jarokchinavi/ortocheck/blob/main/CONTRIBUTING.md), and open a PR.
 

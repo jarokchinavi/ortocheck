@@ -194,5 +194,5 @@ def test_retry_line_in_help_and_guides(tmp_path):
     client = start(tmp_path)
     assert "approval id" in client.get("/dashboard/help").text
     for name in ("docs/get_started/link_check.md", "docs/get_started/ask_a_person.md",
-                 "_swarm/beta-guide.md"):  # fmt: skip
+                 ):  # fmt: skip
         assert "approval" in (ROOT / name).read_text()

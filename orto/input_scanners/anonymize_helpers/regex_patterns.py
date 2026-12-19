@@ -92,8 +92,8 @@ DEFAULT_REGEX_PATTERNS: list[DefaultRegexPatterns | RegexPatternsReuse] = [
         ],
         "name": "URL_RE",
         "examples": [
-            "https://github.com/jarokchinavi/orto",
-            "https://github.com/jarokchinavi/orto",
+            "https://github.com/jarokchinavi/ortocheck",
+            "https://github.com/jarokchinavi/ortocheck",
             "www.orto.com",
         ],
         "context": [],

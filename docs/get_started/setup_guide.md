@@ -31,7 +31,7 @@ Use a terminal on the server, in the `orto` folder. Orto runs in the background 
 In a terminal on your server:
 
 ```bash
-git clone https://github.com/jarokchinavi/orto.git
+git clone https://github.com/jarokchinavi/ortocheck.git
 cd orto
 ./install.sh
 ```

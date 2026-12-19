@@ -4,7 +4,7 @@ Orto can be extended to support new scanners, and to support additional models f
 
 !!! note
 
-    Before writing code, please read the [contributing guide](https://github.com/jarokchinavi/orto/blob/main/CONTRIBUTING.md).
+    Before writing code, please read the [contributing guide](https://github.com/jarokchinavi/ortocheck/blob/main/CONTRIBUTING.md).
 
 ## Steps
 

@@ -2,7 +2,7 @@
 
 ## From source
 
-1. Copy the code from the [`orto_api` folder](https://github.com/jarokchinavi/orto/tree/main/orto_api)
+1. Copy the code from the [`orto_api` folder](https://github.com/jarokchinavi/ortocheck/tree/main/orto_api)
 
 2. Install dependencies (preferably in a virtual environment)
 ```bash

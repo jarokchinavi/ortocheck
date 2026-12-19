@@ -26,7 +26,7 @@ Some model providers may train their models on your requests, which can be a pri
 - **PHONE_NUMBER**:
     - `5555551234`
 - **URL**: A URL (Uniform Resource Locator), unique identifier used to locate a resource on the Internet.
-    - `https://github.com/jarokchinavi/orto
+    - `https://github.com/jarokchinavi/ortocheck
 - **E-mail Addresses**: Standard email formats.
     - `maintainers@orto.invalid`
     - `john.doe[AT]orto[DOT]com`
@@ -54,11 +54,11 @@ Some model providers may train their models on your requests, which can be a pri
   US SSN, UUID, and more.
 - **Entities support**:
     - Peek at
-    our [default entities](https://github.com/jarokchinavi/orto/blob/main/orto/input_scanners/anonymize.py#L26-L40).
+    our [default entities](https://github.com/jarokchinavi/ortocheck/blob/main/orto/input_scanners/anonymize.py#L26-L40).
     - View
     the [Presidio's supported entities](https://microsoft.github.io/presidio/supported_entities/#list-of-supported-entities).
     - And, we've
-    got [custom regex patterns](https://github.com/jarokchinavi/orto/blob/main/orto/resources/sensisitive_patterns.json)
+    got [custom regex patterns](https://github.com/jarokchinavi/ortocheck/blob/main/orto/resources/sensisitive_patterns.json)
     too!
 - **Tailored recognizers**:
     - Balance speed vs. accuracy of the recognizers.

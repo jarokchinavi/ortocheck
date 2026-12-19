@@ -5,7 +5,7 @@ In this example, we demonstrate how to use Orto in the fastest and least disrupt
 2. We scan the output in the streaming mode. We stop the completion as soon as the output is invalid.
 """
 
-# pip install orto@git+https://github.com/jarokchinavi/orto.git
+# pip install orto@git+https://github.com/jarokchinavi/ortocheck.git
 # pip install openai asyncio
 
 import logging

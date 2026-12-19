@@ -6,7 +6,6 @@ The real values live in two files; if this page and a file disagree, the file wi
 - App (dashboard): `STYLE`, `PALETTE_DARK` and `PALETTE_LIGHT` in `orto_api/app/dashboard.py`
 - Website: `website/assets/orto.css`
 - Logo files: `website/assets/brand/` (app copies in `orto_api/app/brand/`)
-- Background notes: `_swarm/branding.md`, `OWNER/DESIGN-PROMPT.md`
 
 ## The feeling: a calm control room
 Near-black, quiet, trustworthy. Thin light borders, frosted cards, lots of space.

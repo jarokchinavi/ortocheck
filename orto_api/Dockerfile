@@ -1,7 +1,7 @@
 # Use the Python 3.12 slim image
 FROM python:3.12-slim
 
-LABEL org.opencontainers.image.source=https://github.com/jarokchinavi/orto
+LABEL org.opencontainers.image.source=https://github.com/jarokchinavi/ortocheck
 LABEL org.opencontainers.image.description="Orto API"
 LABEL org.opencontainers.image.licenses=MIT
 

@@ -36,7 +36,7 @@ from orto.backup import BackupError, backup_age_days, make_backup, restore_backu
 PORT_DEFAULT = 8000
 # Update notice: the newest installer on the download page. Orto only tells; it never
 # downloads or installs anything by itself. ORTO_UPDATE_CHECK=off turns the check off.
-UPDATE_URL = "https://api.github.com/repos/jarokchinavi/orto/releases?per_page=20"
+UPDATE_URL = "https://api.github.com/repos/jarokchinavi/ortocheck/releases?per_page=20"
 CODE_LINE = re.compile(r"setup code[^\n]*\n\s*([A-Za-z0-9\- ]{6,})", re.I)
 
 

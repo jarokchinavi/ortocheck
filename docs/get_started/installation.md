@@ -29,11 +29,11 @@ To install Orto from source, first clone the repo:
 
 - Using HTTPS
 ```bash
-git clone https://github.com/jarokchinavi/orto.git
+git clone https://github.com/jarokchinavi/ortocheck.git
 ```
 - Using SSH
 ```bash
-git clone git@github.com:jarokchinavi/orto.git
+git clone git@github.com:jarokchinavi/ortocheck.git
 ```
 
 We recommend to use a virtual environment like `venv` or `conda` to install the package.

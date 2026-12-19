@@ -4,7 +4,7 @@
 
 ## Reporting Issues
 
-If you would like to report a bug, request a new feature or enhancement, follow [this link](https://github.com/jarokchinavi/orto/issues/new/choose).
+If you would like to report a bug, request a new feature or enhancement, follow [this link](https://github.com/jarokchinavi/ortocheck/issues/new/choose).
 
 ## Submitting Changes
 
@@ -17,7 +17,7 @@ If you would like to report a bug, request a new feature or enhancement, follow 
 
 ```bash
 # clone the repo
-git clone -b dev https://github.com/jarokchinavi/orto.git
+git clone -b dev https://github.com/jarokchinavi/ortocheck.git
 cd orto
 
 # create a virtual environment

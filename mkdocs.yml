@@ -1,13 +1,13 @@
 site_name: Orto
 site_author: the Orto authors
 site_description: Orto is a comprehensive tool designed to fortify the security of Large Language Models (LLMs).
-site_url: https://jarokchinavi.github.io/orto
-repo_url: https://github.com/jarokchinavi/orto
-repo_name: jarokchinavi/orto
+site_url: https://jarokchinavi.github.io/ortocheck
+repo_url: https://github.com/jarokchinavi/ortocheck
+repo_name: jarokchinavi/ortocheck
 edit_uri: ""
 
 copyright: |
-  Maintained by <a href="https://github.com/jarokchinavi/orto">the Orto authors</a>.
+  Maintained by <a href="https://github.com/jarokchinavi/ortocheck">the Orto authors</a>.
 
 theme:
   name: material
@@ -81,7 +81,7 @@ plugins:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/jarokchinavi/orto
+      link: https://github.com/jarokchinavi/ortocheck
 
 nav:
   - Get Started:
