@@ -1,0 +1,2 @@
+# never ship the owner's data files
+global-exclude *.db *.db.key *.key *.anchor

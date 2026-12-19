@@ -1,0 +1,234 @@
+app:
+  name: ${APP_NAME:Orto API}
+  log_level: ${LOG_LEVEL:INFO}
+  log_json: ${LOG_JSON:true}
+  scan_fail_fast: ${SCAN_FAIL_FAST:false}
+  scan_prompt_timeout: ${SCAN_PROMPT_TIMEOUT:30}
+  scan_output_timeout: ${SCAN_OUTPUT_TIMEOUT:30}
+  lazy_load: ${LAZY_LOAD:true}
+
+rate_limit:
+  enabled: ${RATE_LIMIT_ENABLED:false}
+  limit: ${RATE_LIMIT_LIMIT:100/minute}
+
+auth:
+ type: http_bearer
+ token: ${AUTH_TOKEN:}   # REQUIRED: server refuses to start with an empty token. Opt-out: insecure_disable: true
+
+tracing:
+  exporter: ${TRACING_EXPORTER:none}  # none = off (default); console or otel_http to switch on
+  endpoint: ${TRACING_OTEL_ENDPOINT:}  # Example: "<traces-endpoint>/v1/traces"
+
+metrics:
+  exporter: ${METRICS_TYPE:console}  # prometheus only with expose: true
+  endpoint: ${METRICS_ENDPOINT:}  # Example: "<metrics-endpoint>/v1/metrics"
+  expose: ${METRICS_EXPOSE:false}  # /metrics page: off by default; when on it needs the admin token
+
+# Logbook: one record per decision (no prompt/answer/argument text). Read with GET /audit
+# or `python -m orto.audit verify|list`. Keep the .key file (default <path>.key) safe.
+audit:
+  enabled: ${AUDIT_ENABLED:true}
+  path: ${AUDIT_PATH:./orto_audit.db}
+  retention_days: ${AUDIT_RETENTION_DAYS:90}  # ordinary "allowed" records
+  important_days: ${AUDIT_IMPORTANT_DAYS:365}  # blocked, waiting, answers, money, limits
+
+# Agent protection for POST /check/action. Deny by default: only listed tools can pass.
+# Example values only; replace with your own. Format: orto/agent_guard/policy.py
+agent_guard:
+  tools:
+    send_email:
+      kind: email
+      email_domains: [example.com]
+    fetch_page:
+      kind: http
+      url_hosts: [docs.example.com]
+    # The actions of the three ready-made assistants on the dashboard ("Add assistant"),
+    # so they can be switched on there without editing this file. Each assistant's job card
+    # (with its own key) still decides what that assistant may do. Remove the ones you never use.
+    search_help_pages:
+      kind: plain
+    read_ticket:
+      kind: plain
+    send_reply:
+      kind: plain
+    issue_refund:
+      kind: plain
+    search_products:
+      kind: plain
+    book_sales_call:
+      kind: plain
+    check_free_times:
+      kind: plain
+    find_booking:
+      kind: plain
+    make_booking:
+      kind: plain
+    move_booking:
+      kind: plain
+    cancel_booking:
+      kind: plain
+  # url_hosts: the websites the assistant itself may open (a "kind: http" action fetches
+  # the URL). It is the hard ceiling for those web requests. Links your assistant only
+  # WRITES in a message (send_reply, send_email, ...) are decided by the job card line
+  # "only my links": a trusted website passes, any other is held with "Allow this once" /
+  # "Always trust this website", a dangerous one is blocked. Without that line (or without
+  # a job card) url_hosts applies to every link.
+  url_hosts: []
+
+# Scanners are applied in the order they are listed here. Money is checked by the job
+# cards (money limits), always on.
+input_scanners:
+  - type: PromptInjection
+    params:
+      threshold: 0.92
+      match_type: truncate_head_tail
+      model_max_length: 256
+  - type: Secrets
+    params:
+      redact_mode: "all"
+  - type: Toxicity
+    params:
+      threshold: 0.9
+      model_max_length: 256
+# ---- Advanced (off) ----
+#  - type: Anonymize   # needs Deanonymize in output_scanners
+#    params:
+#      use_faker: false
+#      threshold: 0.75
+#  - type: BanCode
+#    params:
+#      threshold: 0.97
+#      model_max_length: 256
+# license unclear, bring your own model (see docs): - type: BanCompetitors
+#    params:
+#      competitors: ["facebook"]
+#      threshold: 0.75
+#  - type: BanSubstrings
+#    params:
+#      substrings: ["test"]
+#      match_type: "word"
+#      case_sensitive: false
+#      redact: false
+#      contains_all: false
+#  - type: BanTopics
+#    params:
+#      topics: ["violence"]
+#      threshold: 0.8
+#      model_max_length: 256
+#  - type: Code
+#    params:
+#      languages: ["Python"]
+#      is_blocked: true
+#  - type: Gibberish
+#    params:
+#      threshold: 0.97
+#      model_max_length: 256
+#  - type: InvisibleText
+#    params: { }
+#  - type: Language
+#    params:
+#      valid_languages: [ "en" ]
+#      model_max_length: 256
+#  - type: Regex
+#    params:
+#      patterns: ["Bearer [A-Za-z0-9-._~+/]+"]
+#      is_blocked: true
+#      match_type: search
+#      redact: true
+#  - type: Sentiment
+#    params:
+#      threshold: 0.0
+#  - type: TokenLimit
+#    params:
+#      limit: 4096
+#      encoding_name: "cl100k_base"
+#  - type: EmotionDetection
+#    params:
+#      threshold: 0.5
+#      blocked_emotions: ["anger", "annoyance", "disappointment", "disapproval", "disgust", "embarrassment", "fear", "grief", "nervousness", "remorse", "sadness"]
+#      model_max_length: 256
+
+
+output_scanners:
+  - type: PrivateData  # blanks card numbers, secrets, other people's emails/phones (reply is "cleaned")
+    params:
+      keep_domains: []
+  - type: Toxicity
+    params:
+      threshold: 0.9
+      model_max_length: 256
+# ---- Advanced (off) ----
+#  - type: BanCode
+#    params:
+#      threshold: 0.97
+#      model_max_length: 256
+# license unclear, bring your own model (see docs): - type: BanCompetitors
+#    params:
+#      competitors: ["facebook"]
+#      threshold: 0.75
+#  - type: BanSubstrings
+#    params:
+#      substrings: ["test"]
+#      match_type: "word"
+#      case_sensitive: false
+#      redact: false
+#      contains_all: false
+#  - type: BanTopics
+#    params:
+#      topics: ["violence"]
+#      threshold: 0.8
+# license unclear, bring your own model (see docs): - type: Bias
+#    params:
+#      threshold: 0.97
+#      model_max_length: 256
+#  - type: Code
+#    params:
+#      languages: ["Python"]
+#      is_blocked: true
+#  - type: Deanonymize   # only together with Anonymize in input_scanners
+#    params:
+#      matching_strategy: "exact"
+#  - type: FactualConsistency
+#    params:
+#      minimum_score: 0.5
+#  - type: Gibberish
+#    params:
+#      threshold: 0.97
+#  - type: JSON
+#    params:
+#      required_elements: 0
+#      repair: true
+#  - type: Language
+#    params:
+#      valid_languages: [ "en" ]
+#      model_max_length: 256
+#  - type: LanguageSame
+#    params:
+#      model_max_length: 256
+# license unclear, bring your own model (see docs): - type: MaliciousURLs
+#    params:
+#      threshold: 0.75
+#  - type: NoRefusal
+#    params:
+#      threshold: 0.9
+#  - type: ReadingTime
+#    params:
+#      max_time: 5
+#      truncate: false
+#  - type: Relevance
+#    params:
+#      threshold: 0.2
+#  - type: Sensitive
+#    params:
+#      redact: true  # blank names etc. instead of blocking the whole reply ("cleaned")
+#      threshold: 0.75
+#  - type: Sentiment
+#    params:
+#      threshold: 0.0
+#  - type: EmotionDetection
+#    params:
+#      threshold: 0.5
+#      blocked_emotions: ["anger", "annoyance", "disappointment", "disapproval", "disgust", "embarrassment", "fear", "grief", "nervousness", "remorse", "sadness"]
+#      model_max_length: 256
+#  - type: URLReachability
+#    params: {}

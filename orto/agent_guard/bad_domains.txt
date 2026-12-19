@@ -1,0 +1,22 @@
+# Orto bad-domain list (local file, no outside service).
+#
+# One website name per line. A line also covers every sub-domain of that name
+# ("evil.example" also blocks "login.evil.example"). "*.name" means the same.
+# Text after "#" is a note. Lines must be plain website names: a broken line stops
+# Orto from starting, so a typo never switches the list off quietly.
+#
+# The entries below are MADE-UP examples on reserved endings (.example, .test,
+# .invalid) that can never be real websites. To add your own:
+#   1. make a text file in this same format, e.g. /etc/orto/my_bad_domains.txt
+#   2. name it in the agent guard policy:   bad_domain_files: [/etc/orto/my_bad_domains.txt]
+#   3. restart Orto.
+# You may also paste names from a list you trust (one per line). Orto never downloads one.
+
+evil.example
+phish-login.example
+fake-bank.test
+free-gift-card.invalid
+malware-download.example
+account-verify.test
+win-a-prize.example
+crypto-doubler.test

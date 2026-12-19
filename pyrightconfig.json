@@ -1,0 +1,14 @@
+{
+  "exclude": [
+    "build"
+  ],
+  "include": [
+    "orto",
+    "tests"
+  ],
+  "ignore": [
+    "benchmarks",
+    "examples",
+    "orto_api"
+  ]
+}
