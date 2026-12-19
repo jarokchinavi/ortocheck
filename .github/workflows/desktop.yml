@@ -1,0 +1,277 @@
+name: Desktop installers
+
+# Builds the double-click installers (Windows .exe, Mac .dmg). Unsigned for now (Owner decision):
+# Windows shows "More info > Run anyway", Mac needs right-click > Open the first time.
+# Every build STARTS the finished app with no console (as a user's double-click does) and checks
+# that Orto answers. A build that does not start is never offered as a download.
+on:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: "Also build the Mac installer (GitHub counts Mac minutes 10 times)"
+        type: boolean
+        default: true
+  push:
+    tags:
+      - "desktop-v*"  # builds on a version tag, or by hand (Actions > Desktop installers > Run)
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Team address for "Something does not work" (only in official installers; public code has none)
+        shell: bash
+        env:
+          ORTO_FEEDBACK_EMAIL: ${{ secrets.ORTO_FEEDBACK_EMAIL }}
+        run: |
+          [ -n "$ORTO_FEEDBACK_EMAIL" ] || { echo "No team address secret: the app keeps the address in its code, if any."; exit 0; }
+          python -c "import os,re;p='orto_api/app/dashboard.py';s=open(p,encoding='utf-8').read();s=re.sub(r'(?m)^FEEDBACK_EMAIL = .*$','FEEDBACK_EMAIL = '+repr(os.environ['ORTO_FEEDBACK_EMAIL']),s,count=1);open(p,'w',encoding='utf-8').write(s)"
+      - run: python -m pip install ".[desktop]" ./orto_api pyinstaller
+      - shell: pwsh
+        run: |
+          python desktop/version.py --info $env:GITHUB_SHA | Out-File -Encoding ascii desktop/build-info.txt
+          "SHORT=$($env:GITHUB_SHA.Substring(0,7))" >> $env:GITHUB_ENV
+          "VERSION=$(python desktop/version.py)" >> $env:GITHUB_ENV
+      - run: python desktop/notices.py
+      - run: pyinstaller desktop/orto.spec --noconfirm --distpath dist --workpath build
+      - name: The licences are in the app folder
+        run: python desktop/notices.py --check dist
+      - run: choco install innosetup -y --no-progress
+      - shell: pwsh
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" desktop\orto-windows.iss'
+      - name: Install it and start it like a user (no console), twice - must answer both times
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath dist\Orto-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS='
+          $env:ORTO_DATA_DIR = "$env:RUNNER_TEMP\orto-smoke"
+          $exe = "$env:LOCALAPPDATA\Programs\Orto\Orto.exe"
+          foreach ($round in 1, 2) {
+            Get-Process Orto -ErrorAction SilentlyContinue | Stop-Process -Force
+            Remove-Item "$env:ORTO_DATA_DIR\.port" -ErrorAction SilentlyContinue
+            $p = Start-Process -FilePath $exe -ArgumentList '--no-window' -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\out$round.txt"
+            $ok = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              $port = if (Test-Path "$env:ORTO_DATA_DIR\.port") { (Get-Content "$env:ORTO_DATA_DIR\.port").Trim() } else { "8000" }
+              try { $r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$port/dashboard/setup" -TimeoutSec 3; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+              if ($p.HasExited) { break }
+              Start-Sleep -Seconds 2
+            }
+            Get-Process Orto -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 3
+            if (-not $ok) {
+              Write-Host "Orto did not start (start number $round, port $port)."
+              Get-Content "$env:RUNNER_TEMP\out$round.txt" -ErrorAction SilentlyContinue
+              if (Test-Path "$env:ORTO_DATA_DIR\orto-error.log") { Get-Content "$env:ORTO_DATA_DIR\orto-error.log" }
+              Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -ge 8000 | Where-Object LocalPort -le 8020 | Format-Table -AutoSize
+              exit 1
+            }
+            Write-Host "OK: start number $round answered."
+          }
+      - name: The Orto window's questions close with the X (a real WM_CLOSE) and with Esc
+        run: python tests/test_launcher_ask.py
+      - name: The key files are locked with the lock key in the Windows password store
+        shell: pwsh
+        run: |
+          $bytes = [System.IO.File]::ReadAllBytes("$env:RUNNER_TEMP\orto-smoke\orto_audit.db.key")
+          $head = [System.Text.Encoding]::ASCII.GetString($bytes, 0, [Math]::Min(13, $bytes.Length))
+          if ($head -ne "ORTO-LOCKED-1") { Write-Host "The key file is not locked: '$head'"; exit 1 }
+          Write-Host "OK: key files are locked."
+      - name: Start it with its window, like a double-click - the window must show at once
+        shell: pwsh
+        run: |
+          $exe = "$env:LOCALAPPDATA\Programs\Orto\Orto.exe"
+          $env:ORTO_DATA_DIR = "$env:RUNNER_TEMP\orto-window"
+          $p = Start-Process -FilePath $exe -PassThru
+          $title = ""
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            $p.Refresh()
+            if ($p.HasExited) { break }
+            $title = $p.MainWindowTitle
+            if ($title -match "Orto") { break }
+          }
+          Write-Host "Window title: '$title' (seconds: $i)"
+          if ($title -notmatch "0\.\d+\.\d+ \(") { Write-Host "The window title has no version number."; exit 1 }
+          if ($p.HasExited -or $title -notmatch "Orto") {
+            Write-Host "The window did not show."
+            Get-Content "$env:ORTO_DATA_DIR\orto-error.log" -ErrorAction SilentlyContinue
+            exit 1
+          }
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            $port = if (Test-Path "$env:ORTO_DATA_DIR\.port") { (Get-Content "$env:ORTO_DATA_DIR\.port").Trim() } else { "8000" }
+            try { $r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$port/healthz" -TimeoutSec 3; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ok) { Write-Host "Orto did not answer behind the window."; exit 1 }
+          $again = Start-Process -FilePath $exe -PassThru -Wait
+          Write-Host "Second click exit code: $($again.ExitCode)"
+          if ($again.ExitCode -ne 0) { exit 1 }
+          if ((Get-Process Orto -ErrorAction SilentlyContinue).Count -ne 1) { Write-Host "A second copy started."; exit 1 }
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 3
+          Write-Host "OK: window shown, answered, second click did not start a second copy."
+      - name: Back up while Orto runs, restore on a "new PC" (another folder), start there
+        shell: pwsh
+        run: |
+          $exe = "$env:LOCALAPPDATA\Programs\Orto\Orto.exe"
+          $env:ORTO_DATA_DIR = "$env:RUNNER_TEMP\orto-smoke"
+          $usb = "$env:RUNNER_TEMP\usb"; New-Item -ItemType Directory -Force $usb | Out-Null
+          $p = Start-Process -FilePath $exe -ArgumentList '--no-window' -PassThru
+          Start-Sleep -Seconds 15
+          foreach ($n in 1, 2) {
+            $b = Start-Process -Wait -PassThru -FilePath $exe -ArgumentList '--backup-to', $usb
+            if ($b.ExitCode -ne 0) { Write-Host "Backup $n failed"; Get-Content "$env:ORTO_DATA_DIR\orto-error.log" -ErrorAction SilentlyContinue; exit 1 }
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          $files = (Get-ChildItem $usb).Name | Sort-Object
+          Write-Host "Backup folder: $files"
+          if ($files.Count -ne 2) { Write-Host "Expected exactly 2 backup files"; exit 1 }
+          $env:ORTO_DATA_DIR = "$env:RUNNER_TEMP\new-pc\Orto"
+          $r = Start-Process -Wait -PassThru -FilePath $exe -ArgumentList '--restore', "`"$usb\Orto backup.orto`""
+          if ($r.ExitCode -ne 0) { Write-Host "Restore failed"; Get-Content "$env:ORTO_DATA_DIR\orto-error.log" -ErrorAction SilentlyContinue; Get-ChildItem "$env:RUNNER_TEMP\new-pc" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 20 FullName; exit 1 }
+          $p = Start-Process -FilePath $exe -ArgumentList '--no-window' -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            try { $w = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/dashboard/setup -TimeoutSec 3; if ($w.StatusCode -eq 200) { $ok = $true; break } } catch {}
+            Start-Sleep -Seconds 2
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok -or (Test-Path "$env:ORTO_DATA_DIR\orto-error.log")) {
+            Write-Host "Orto did not start after the restore."; Get-Content "$env:ORTO_DATA_DIR\orto-error.log" -ErrorAction SilentlyContinue; exit 1
+          }
+          Write-Host "OK: backup, restore in another folder, start."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orto-Setup-windows-${{ env.VERSION }}-${{ env.SHORT }}
+          path: dist/Orto-Setup.exe
+          retention-days: 90  # GitHub's normal maximum; job keep-newest deletes the older builds (free plan: 500 MB)
+
+  mac:
+    if: github.event_name != 'workflow_dispatch' || inputs.mac
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Team address for "Something does not work" (only in official installers; public code has none)
+        shell: bash
+        env:
+          ORTO_FEEDBACK_EMAIL: ${{ secrets.ORTO_FEEDBACK_EMAIL }}
+        run: |
+          [ -n "$ORTO_FEEDBACK_EMAIL" ] || { echo "No team address secret: the app keeps the address in its code, if any."; exit 0; }
+          python -c "import os,re;p='orto_api/app/dashboard.py';s=open(p,encoding='utf-8').read();s=re.sub(r'(?m)^FEEDBACK_EMAIL = .*$','FEEDBACK_EMAIL = '+repr(os.environ['ORTO_FEEDBACK_EMAIL']),s,count=1);open(p,'w',encoding='utf-8').write(s)"
+      - run: python -m pip install ".[desktop]" ./orto_api pyinstaller
+      - run: |
+          python desktop/version.py --info "$GITHUB_SHA" > desktop/build-info.txt
+          echo "SHORT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "VERSION=$(python desktop/version.py)" >> "$GITHUB_ENV"
+      - run: python desktop/notices.py
+      - run: pyinstaller desktop/orto.spec --noconfirm --distpath dist --workpath build
+      - name: The licences are in the app
+        run: python desktop/notices.py --check dist
+      - name: Start the app like a user (no console), twice - must answer both times
+        run: |
+          export ORTO_DATA_DIR="$RUNNER_TEMP/orto-smoke"
+          for round in 1 2; do
+            dist/Orto.app/Contents/MacOS/Orto --no-window </dev/null >/dev/null 2>&1 &
+            PID=$!
+            ok=0
+            for i in $(seq 1 60); do
+              if curl -fs -o /dev/null http://127.0.0.1:8000/dashboard/setup; then ok=1; break; fi
+              sleep 2
+            done
+            kill "$PID" 2>/dev/null || true
+            wait "$PID" 2>/dev/null || true
+            if [ "$ok" != 1 ]; then echo "Orto did not start (start number $round)."; cat "$ORTO_DATA_DIR/orto-error.log" 2>/dev/null; exit 1; fi
+            echo "OK: start number $round answered."
+          done
+      - name: The Orto window's questions close with the X and with Esc
+        run: python tests/test_launcher_ask.py
+      - name: The key files are locked (Mac Keychain; a runner without Keychain access only warns)
+        run: |
+          if head -c 13 "$RUNNER_TEMP/orto-smoke/orto_audit.db.key" | grep -q "ORTO-LOCKED-1"; then echo "OK: key files are locked."; else echo "::warning::Key files are not locked on this Mac runner (no Keychain access)."; fi
+      - name: Back up while Orto runs, restore on a "new PC" (another folder), start there
+        run: |
+          APP=dist/Orto.app/Contents/MacOS/Orto
+          export ORTO_DATA_DIR="$RUNNER_TEMP/orto-smoke"
+          USB="$RUNNER_TEMP/usb"; mkdir -p "$USB"
+          $APP --no-window </dev/null >/dev/null 2>&1 & PID=$!
+          sleep 15
+          $APP --backup-to "$USB" && $APP --backup-to "$USB"
+          kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true
+          ls "$USB"; [ "$(ls "$USB" | wc -l | tr -d ' ')" = 2 ] || { echo "Expected exactly 2 backup files"; exit 1; }
+          export ORTO_DATA_DIR="$RUNNER_TEMP/new-pc/Orto"
+          $APP --restore "$USB/Orto backup.orto"
+          $APP --no-window </dev/null >/dev/null 2>&1 & PID=$!
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -fs -o /dev/null http://127.0.0.1:8000/dashboard/setup; then ok=1; break; fi
+            sleep 2
+          done
+          kill "$PID" 2>/dev/null || true
+          if [ "$ok" != 1 ] || [ -e "$ORTO_DATA_DIR/orto-error.log" ]; then echo "Orto did not start after the restore."; cat "$ORTO_DATA_DIR/orto-error.log" 2>/dev/null; exit 1; fi
+          echo "OK: backup, restore in another folder, start."
+      - run: |
+          mkdir -p dmg && cp -R dist/Orto.app dmg/ && ln -s /Applications dmg/Applications && cp desktop/installer-notice.txt "dmg/READ ME FIRST.txt"
+          hdiutil create -volname Orto -srcfolder dmg -ov -format UDZO dist/Orto.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orto-mac-${{ env.VERSION }}-${{ env.SHORT }}
+          path: dist/Orto.dmg
+          retention-days: 90
+
+  keep-newest:  # Owner Dec 18: the newest build of each kind stays until a newer good build replaces it
+    needs: [windows, mac]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete older builds of each kind this run made anew (a failed or skipped build keeps the old one)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINDOWS: ${{ needs.windows.result }}
+          MAC: ${{ needs.mac.result }}
+        run: |
+          for kind in "Orto-Setup-windows-:$WINDOWS" "Orto-mac-:$MAC"; do
+            prefix=${kind%%:*}; result=${kind#*:}
+            if [ "$result" != success ]; then echo "Kept the older $prefix builds: this run made no new one ($result)."; continue; fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+              --jq ".artifacts[] | select(.name | startswith(\"$prefix\")) | select(.workflow_run.id < $GITHUB_RUN_ID) | .id" |
+            while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "Deleted older build $id ($prefix)"
+            done
+          done
+
+  release:  # Owner Dec 19: downloads live in the public repo's Releases; only the 2 newest versions stay
+    if: startsWith(github.ref, 'refs/tags/desktop-v') && github.repository == 'jarokchinavi/ortocheck'
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          make_latest: true
+      - name: Keep only the 2 newest versions (the third one deletes the oldest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("desktop-v"))] | sort_by(.created_at) | reverse | .[2:] | .[] | "\(.id) \(.tag_name)"' |
+          while read -r id tag; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" && gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" && echo "Removed old version $tag"
+          done
