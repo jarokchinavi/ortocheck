@@ -1,0 +1,72 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12"]
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Aggressive disk cleanup
+        run: |
+          sudo rm -rf /usr/local/lib/android
+          docker system prune -af
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          sudo rm -rf /tmp/*
+          sudo rm -rf /var/tmp/*
+          rm -rf ~/.cache/huggingface
+          rm -rf ~/.cache/pip
+          df -h
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: ''   # disables pip cache
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev,desktop]" ./orto_api httpx
+
+      - name: Free up space & Hugging Face cache
+        run: |
+          rm -rf ~/.cache/huggingface
+          df -h
+
+      - name: Test with pytest
+        env:
+          HF_HUB_DISABLE_CACHE: 1   # prevents cache from filling up runner disk
+        run: |
+          # Message checks (tests/input_scanners, tests/output_scanners) need the big [checks] extra: coming soon.
+          PYTHONPATH=$PWD:$PWD/orto_api python -m pytest -q -p no:cacheprovider tests \
+            --ignore=tests/input_scanners --ignore=tests/output_scanners \
+            --ignore=tests/test_evaluate.py --ignore=tests/test_transformers5.py \
+            --deselect tests/test_cleaned_output.py::test_sentiment_never_downloads

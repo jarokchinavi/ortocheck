@@ -1,0 +1,27 @@
+# Start with:  docker compose up -d --build
+# Needs AUTH_TOKEN (a long random secret). `../install.sh --docker` makes it for you; or put
+# AUTH_TOKEN=... in orto_api/.env (chmod 600). Data (logbook, keys, switch-on store, accounts)
+# lives in the named volume orto-data, so restarts and rebuilds keep it.
+services:
+  orto-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # "" = Guard only; "[cpu]" adds the message checks (install.sh --docker --with-checks)
+        ORTO_EXTRAS: ${ORTO_EXTRAS:-}
+    restart: unless-stopped
+    ports:
+      # Only this server can reach it. Put an https proxy in front for the outside.
+      - "127.0.0.1:${ORTO_PORT:-8000}:8000"
+    environment:
+      AUTH_TOKEN: ${AUTH_TOKEN:?set AUTH_TOKEN (run ../install.sh --docker, or add it to .env)}
+      CONFIG_FILE: /home/user/app/config/scanners.yml
+      ORTO_DATA_DIR: /home/user/app/data
+      AUDIT_PATH: /home/user/app/data/orto_audit.db
+    volumes:
+      - ./config/scanners.yml:/home/user/app/config/scanners.yml:ro
+      - orto-data:/home/user/app/data
+
+volumes:
+  orto-data:

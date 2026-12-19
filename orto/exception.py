@@ -1,0 +1,2 @@
+class OrtoValidationError(ValueError):
+    pass

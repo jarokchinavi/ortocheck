@@ -1,0 +1,12 @@
+Before you install Orto
+
+Your Orto data (your account, PIN, rules, logbook and keys) is kept in its own folder on this computer. Uninstalling Orto does not delete it.
+
+Orto locks its keys with a lock key in this computer's password store (Windows Credential Manager or Mac Keychain). A Mac may ask once: "Orto wants to use the keychain". Press Always Allow.
+
+IMPORTANT: an Orto backup contains your keys.
+Keep every copy like a password:
+ - store it somewhere private (for example an encrypted drive or a password manager),
+ - never send it by email or share it with anyone.
+
+This is a beta. Use made-up data and low money limits while you test.
