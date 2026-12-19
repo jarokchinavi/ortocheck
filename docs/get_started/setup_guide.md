@@ -605,7 +605,7 @@ Keep the key file `orto-data/orto_audit.db.key` safe. Do not lose it. More: [Log
 
 ## What does not work yet
 
-- Installing from a package index (`pip install orto`) was not tried: the install uses this
+- Orto is not on a package index (a package on PyPI called "orto" is not ours): the install uses this
   folder.
 - The extra `.[onnxruntime]` now installs with Orto's pinned `transformers` 5.x: it is
   plain `onnxruntime` (Orto loads the published `.onnx` files itself; `optimum` has no

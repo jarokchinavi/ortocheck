@@ -7,8 +7,8 @@ ONNX (Open Neural Network Exchange) provides a high-performance inference engine
 To leverage ONNX Runtime, you must first install the appropriate package:
 
 ```sh
-pip install orto[onnxruntime] # for CPU instances
-pip install orto[onnxruntime-gpu] # for GPU instances
+pip install "orto[onnxruntime] @ git+https://github.com/jarokchinavi/ortocheck.git" # for CPU instances
+pip install "orto[onnxruntime-gpu] @ git+https://github.com/jarokchinavi/ortocheck.git" # for GPU instances
 ```
 
 Activate ONNX by initializing your scanner with the use_onnx parameter set to True:

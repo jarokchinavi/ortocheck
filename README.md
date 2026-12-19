@@ -19,11 +19,11 @@ themselves (harmful language, prompt injection) are coming soon.
 
 ## Installation
 
-Begin your journey with Orto by downloading the package:
+Install Orto straight from this repository (Orto is not on PyPI; a package there called "orto" is not ours):
 
 ```sh
-pip install orto            # Guard, dashboard and API
-pip install "orto[checks]"   # message checks are coming soon (this adds the software they will need)
+pip install "orto @ git+https://github.com/jarokchinavi/ortocheck.git"            # Guard, dashboard and API
+pip install "orto[checks] @ git+https://github.com/jarokchinavi/ortocheck.git"    # message checks are coming soon (this adds the software they will need)
 ```
 
 ## Getting Started

@@ -18,8 +18,10 @@ Running Orto for your business, from an empty server to the first decision? Foll
     Consider installing the Orto python packages on a virtual environment like `venv` or `conda`.
 
 ```bash
-pip install orto
+pip install "orto @ git+https://github.com/jarokchinavi/ortocheck.git"
 ```
+
+Orto is not on PyPI: a package there called "orto" is not ours.
 
 This installs the Guard, the dashboard and the API. That is everything you need.
 

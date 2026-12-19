@@ -2,7 +2,7 @@
 # pip install google-cloud-aiplatform --upgrade --user
 
 # Install Orto reference https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_python.ipynb for more detailed instructions
-# pip install orto
+# pip install "orto @ git+https://github.com/jarokchinavi/ortocheck.git"
 
 # Set Project and Location
 PROJECT_ID = "YOUR PROJECT ID"  # @param {type:"string"}

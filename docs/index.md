@@ -13,10 +13,10 @@ injection attacks, Orto ensures that your interactions with LLMs remain safe and
 
 ## Installation
 
-Begin your journey with Orto by downloading the package:
+Install Orto straight from its GitHub repository (Orto is not on PyPI; a package there called "orto" is not ours):
 
 ```sh
-pip install orto
+pip install "orto @ git+https://github.com/jarokchinavi/ortocheck.git"
 ```
 
 ## Getting Started

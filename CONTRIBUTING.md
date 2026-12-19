@@ -17,7 +17,7 @@ If you would like to report a bug, request a new feature or enhancement, follow 
 
 ```bash
 # clone the repo
-git clone -b dev https://github.com/jarokchinavi/ortocheck.git
+git clone https://github.com/jarokchinavi/ortocheck.git
 cd orto
 
 # create a virtual environment
