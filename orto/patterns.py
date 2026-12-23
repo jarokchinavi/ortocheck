@@ -218,7 +218,7 @@ def _random_like(run: str, need_upper: bool) -> bool:
     core = [c for c in run if c.isalnum()]
     if len(set(core)) < min(14, len(core) // 2):
         return False
-    return (upper and lower) if need_upper else True
+    return (upper and lower) if need_upper else True  # pyright: ignore
 
 
 def _credential_value(val: str, strong: bool) -> bool:

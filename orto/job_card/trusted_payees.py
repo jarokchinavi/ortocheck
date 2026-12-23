@@ -362,7 +362,7 @@ def find_payee(args: Any) -> FoundPayee:
                 return
         elif "iban" in norm:
             if type(value) in (str, int):
-                account(value, "iban")
+                account(value, "iban")  # pyright: ignore
                 return
         elif (
             any(p in norm for p in _BANK_PARTS)
@@ -409,7 +409,7 @@ def find_payee(args: Any) -> FoundPayee:
                 return
         is_party = any(w in norm for w in _PARTY_WORDS) or norm in _PARTY_EXACT
         if type(value) in (list, tuple):
-            for item in value:
+            for item in value:  # pyright: ignore
                 if type(item) in (dict, list, tuple):
                     walk(item, depth + 1, party or is_party)
                 else:
@@ -448,7 +448,9 @@ class TrustedPayees(SealedStore):
         """path: SQLite file. memory_only=True: no file (a restart forgets the list)."""
         if path is None:
             if not memory_only:
-                raise ValueError("trusted payee store: give a file (memory_only=True keeps nothing)")
+                raise ValueError(
+                    "trusted payee store: give a file (memory_only=True keeps nothing)"
+                )
             self._key, self._conn, self._seal = open_memory(_SCHEMA)
             created = True
         else:
@@ -568,7 +570,7 @@ class TrustedPayees(SealedStore):
             if self._activate(db, payees, now, events):
                 self._save(db, version)
         self._log(events)
-        return payees
+        return payees  # pyright: ignore
 
     # ---- the guard's side ---------------------------------------------------------------
 
@@ -656,8 +658,8 @@ class TrustedPayees(SealedStore):
         clean = normalize_name(name) if type(name) is str else ""
         shown_name = " ".join(str(name).split())[:MAX_NAME_CHARS] if clean else ""
         nonce = secrets.token_urlsafe(12)
-        sealed = nonce + "." + self._seal_box(
-            b"payee-request", nonce, {"key": key, "name": shown_name}
+        sealed = (
+            nonce + "." + self._seal_box(b"payee-request", nonce, {"key": key, "name": shown_name})
         )
         return sealed, {"account": mask(key), "name": shown_name}
 
@@ -738,7 +740,7 @@ class TrustedPayees(SealedStore):
         self._log(events)
         if new:
             call_hook(self.notify, "payee_trust")
-        return result
+        return result  # pyright: ignore
 
     def _change(self, payee_id: Any, status: str, wanted: tuple[str, ...]) -> list:
         if type(payee_id) is not str or not PAYEE_ID.fullmatch(payee_id):
@@ -750,7 +752,7 @@ class TrustedPayees(SealedStore):
                 raise PayeeError("There is no such payee (or it was already changed).")
             db.execute("UPDATE payees SET status = ? WHERE id = ?", (status, payee_id))
             self._save(db, version)
-        return row
+        return row  # pyright: ignore
 
     def set_details(self, payee_id: Any, name: Any, note: Any) -> dict[str, Any]:
         """Change the supplier name and the owner's note of an active or waiting payee (plain
@@ -770,7 +772,9 @@ class TrustedPayees(SealedStore):
         self._current()
         with self._tx() as db:
             version, payees, _h = self._load(db)
-            row = next((r for r in payees if r[0] == payee_id and r[6] in ("active", "pending")), None)
+            row = next(
+                (r for r in payees if r[0] == payee_id and r[6] in ("active", "pending")), None
+            )
             if row is None:
                 raise PayeeError("There is no such payee (or it was already changed).")
             label = self._label(row)
@@ -809,8 +813,9 @@ class TrustedPayees(SealedStore):
         if names:
             rows = [r for r in self._current() if r[6] in ("active", "pending")]
             labels = [self._label(r) for r in sorted(rows, key=lambda r: r[4])]
-            return pick(q, ((n, n, False)
-                            for n in dict.fromkeys(lb.get("name", "") for lb in labels) if n))
+            return pick(
+                q, ((n, n, False) for n in dict.fromkeys(lb.get("name", "") for lb in labels) if n)
+            )
         found = self.find_account(q)
         if found is None:
             return []
@@ -841,7 +846,7 @@ class TrustedPayees(SealedStore):
             return None
         with self._tx() as db:
             _v, _p, held = self._load(db)
-        row = next((r for r in held if r[0] == approval_id), None)
+        row = next((r for r in held if r[0] == approval_id), None)  # pyright: ignore
         return None if row is None else self._held_dict(row, inner)
 
     def is_held(self, approval_id: Any) -> bool:
@@ -851,7 +856,7 @@ class TrustedPayees(SealedStore):
         """Every held payment Orto remembers (the caller keeps those still waiting)."""
         with self._tx() as db:
             _v, _p, held = self._load(db)
-        return [self._held_dict(r) for r in sorted(held, key=lambda r: r[4])]
+        return [self._held_dict(r) for r in sorted(held, key=lambda r: r[4])]  # pyright: ignore
 
     def _held_dict(self, row: list, inner: bool = False) -> dict[str, Any]:
         data = self._open_box(b"held-payee", row[0], row[3])
@@ -880,9 +885,9 @@ class TrustedPayees(SealedStore):
                     (until, until),
                 )
                 self._save(db, version)
-        if late:
+        if late:  # pyright: ignore
             self._log([("payee_change_held", CHANGES_HELD, False)])
-        return len(late)
+        return len(late)  # pyright: ignore
 
     def close(self) -> None:
         with self._lock:

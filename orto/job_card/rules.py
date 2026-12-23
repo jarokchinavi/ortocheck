@@ -29,9 +29,9 @@ from orto.agent_guard.guard import (
     Decision,
     _host_matches,
     _norm_key,
+    _views as _hidden_views,
     contains_card,
 )
-from orto.agent_guard.guard import _views as _hidden_views
 from orto.agent_guard.links import LINK_REASONS, LinkChecker
 from orto.agent_guard.policy import PRIVATE_DATA_PATTERNS
 from orto.audit import register_reasons
@@ -40,7 +40,7 @@ from orto.patterns import SECRET_PATTERNS, find_ibans, find_loose_secret, mask_i
 from orto.phone import normalize_phone
 from orto.util import get_logger
 
-from . import money_hold
+from . import money_hold, supplier_limits as _suppliers
 from .approvals import DEFAULT_FILE as APPROVALS_FILE, ApprovalsBusy, ApprovalStore
 from .card import MONEY_KINDS, MONEY_NAMES, JobCard, JobCardError, looks_like_money
 from .customer import (
@@ -56,10 +56,14 @@ from .customer import (
 )
 from .limits import DEFAULT_FILE as LIMITS_FILE, KIND_PREFIX, LimitStore
 from .money import DEFAULT_FILE, MoneyStore
-from .trusted_payees import DEFAULT_FILE as PAYEES_FILE, FoundPayee, TrustedPayees, find_payee
-from .trusted_payees import mask as mask_account
-from . import supplier_limits as _suppliers
 from .supplier_limits import DamagedSupplierLimits, SupplierLimits
+from .trusted_payees import (
+    DEFAULT_FILE as PAYEES_FILE,
+    FoundPayee,
+    TrustedPayees,
+    find_payee,
+    mask as mask_account,
+)
 from .trusted_recipients import (
     DEFAULT_FILE as RECIPIENTS_FILE,
     DamagedRecipients,
@@ -175,10 +179,14 @@ SENSITIVE_MARKS = {
     ("sensitive_card_number", False): " (warning: this action contains a card number. Allow it?)",
     ("sensitive_id_number", True): " (warning: this message contains an ID number. Send it?)",
     ("sensitive_id_number", False): " (warning: this action contains an ID number. Allow it?)",
-    ("sensitive_iban", True):
-        " (warning: this message contains a bank account number (IBAN). Send it?)",
-    ("sensitive_iban", False):
-        " (warning: this action contains a bank account number (IBAN). Allow it?)",
+    (
+        "sensitive_iban",
+        True,
+    ): " (warning: this message contains a bank account number (IBAN). Send it?)",
+    (
+        "sensitive_iban",
+        False,
+    ): " (warning: this action contains a bank account number (IBAN). Allow it?)",
 }
 # the warning word: the mark names the word (letters, digits, spaces and hyphens only)
 WORD_MARKS = {
@@ -251,8 +259,10 @@ def _iban_only_in_payee_field(args: Any) -> bool:
                 rest.append(str(key))
                 norm = re.sub(r"[^a-z0-9]", "", str(key).lower())
                 if (
-                    "iban" in norm or norm in _PAYEE_FIELD_NAMES
-                ) and type(item) in (str, int) and type(item) is not bool:
+                    ("iban" in norm or norm in _PAYEE_FIELD_NAMES)
+                    and type(item) in (str, int)
+                    and type(item) is not bool
+                ):
                     if find_ibans(str(item)):
                         own.update(find_ibans(str(item)))
                         continue
@@ -276,7 +286,9 @@ _RECIPIENT_FIELDS = frozenset({
     "to", "cc", "bcc", "recipient", "recipients", "email", "toemail", "address", "replyto",
     "sendto", "toaddress", "emailaddress",
 })  # fmt: skip
-_EMAIL_IN_TEXT = re.compile(r"[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63}){1,5})")
+_EMAIL_IN_TEXT = re.compile(
+    r"[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63}){1,5})"
+)
 
 
 def _masked_recipients(args: Any) -> str:
@@ -550,20 +562,20 @@ def parse_amount(args: dict[str, Any], currency: str | None) -> int:
         raise unclear
     kind = type(amount)
     if kind is int:
-        value = Decimal(amount)
+        value = Decimal(amount)  # pyright: ignore
     elif kind is float:
-        if not math.isfinite(amount):
+        if not math.isfinite(amount):  # pyright: ignore
             raise unclear
         value = Decimal(repr(amount))
     elif kind is str:
-        m = _AMOUNT_TEXT.fullmatch(amount)
+        m = _AMOUNT_TEXT.fullmatch(amount)  # pyright: ignore
         if not m:
             raise unclear
         if m.group(3):
             if cur is not None and cur != m.group(3):
                 raise unclear
             cur = m.group(3)
-        value = Decimal(amount.split(" ")[0])
+        value = Decimal(amount.split(" ")[0])  # pyright: ignore
     else:
         raise unclear  # missing, bool, list, ...
     try:
@@ -849,7 +861,9 @@ class CardRules:
         self._audit = audit
         # the limits of each trusted supplier (None: no supplier has limits of its own)
         self.supplier_limits: Any = (
-            supplier_store if isinstance(supplier_store, (SupplierLimits, DamagedSupplierLimits)) else None
+            supplier_store
+            if isinstance(supplier_store, (SupplierLimits, DamagedSupplierLimits))
+            else None
         )
         self.switches: Any = None  # set by the guard: On/Off of the optional checks
         self._local = threading.local()
@@ -858,7 +872,7 @@ class CardRules:
                            problem=clash)  # fmt: skip
         self._narrow = AgentGuard(narrowed_policy(base_policy, card))
         self._narrow._amount_exempt = self.amount_exempt
-        self._narrow._url_extra = self._url_extra_ok  # "only my links" (see _check_links)
+        self._narrow._url_extra = self._url_extra_ok  # "only my links" (see _check_links)  # pyright: ignore
         self._narrow._links = None  # links are checked below, with the card's own names
         allowed = (
             card.websites
@@ -983,7 +997,7 @@ class CardRules:
 
     def _sync(self) -> dict[str, tuple[Any, Any]]:
         card = self.card
-        return self.limits.sync(card.helper_id, card.job_id, card.money, card.currency, card.tools)
+        return self.limits.sync(card.helper_id, card.job_id, card.money, card.currency, card.tools)  # pyright: ignore
 
     def _kind_of(self, tool: Any, args: Any) -> str | None:
         """The money kind of this call: by the card (or limits still in force), else
@@ -1102,10 +1116,10 @@ class CardRules:
         money = kind is not None
         held = wait in HELD_LINK_RULES
         store = self.approvals if self.approvals is not None else self.sensitive_store
-        binding = store.binding(card.helper_id, session_id, tool, args)
+        binding = store.binding(card.helper_id, session_id, tool, args)  # pyright: ignore
         if approval_id is None:
             try:
-                new_id = store.request(
+                new_id = store.request(  # pyright: ignore
                     binding, card.helper_id, card.job_id, label, self._summary(kind, args, label)
                 )
             except ApprovalsBusy:
@@ -1122,7 +1136,7 @@ class CardRules:
             return Decision(
                 False, WAITING + REASONS[wait], "waiting_for_person", 0.5, label, "waiting", new_id
             )
-        outcome = store.use(approval_id, binding)
+        outcome = store.use(approval_id, binding)  # pyright: ignore
         if outcome == "waiting" and held:
             return self._held_decision(approval_id, wait, label)
         if outcome == "waiting":
@@ -1153,8 +1167,14 @@ class CardRules:
         not_trusted, on_blocked = getattr(self._local, "held", None) or ([], [])
         card = self.card
         try:
-            self.sites.hold(approval_id, card.helper_id, card.job_id, not_trusted, on_blocked,
-                            getattr(self._local, "similar", None))
+            self.sites.hold(  # pyright: ignore
+                approval_id,
+                card.helper_id,
+                card.job_id,
+                not_trusted,
+                on_blocked,
+                getattr(self._local, "similar", None),
+            )
         except Exception as exc:  # fail closed: no choice offered
             LOGGER.error("Held link could not be recorded", error_type=type(exc).__name__)
             return Decision(False, BLOCKED + REASONS[rule], rule, 0.7, label)
@@ -1168,7 +1188,7 @@ class CardRules:
         found = getattr(self._local, "payee", None) or FoundPayee()
         card = self.card
         try:
-            self.payees.hold(approval_id, card.helper_id, card.job_id, found, rule)
+            self.payees.hold(approval_id, card.helper_id, card.job_id, found, rule)  # pyright: ignore
         except Exception as exc:  # fail closed
             LOGGER.error("Held payment could not be recorded", error_type=type(exc).__name__)
             return False
@@ -1206,7 +1226,7 @@ class CardRules:
         if not found.keys:
             return "payee_missing" if self.card.only_my_payees else "payee_not_trusted"
         try:
-            verdict, supplier = self.payees.match(found)
+            verdict, supplier = self.payees.match(found)  # pyright: ignore
         except Exception as exc:  # damaged or tampered store: fail closed
             LOGGER.error("Trusted payee list check failed", error_type=type(exc).__name__)
             raise _CardBlock("payee_store_error", 0.9)
@@ -1260,7 +1280,9 @@ class CardRules:
             key = SUPPLIER_KEY + supplier
             if lim["day"] is not None and self.store.total(key, cur) + cents > lim["day"]:
                 return True
-            return lim["month"] is not None and self.store.month_total(key, cur) + cents > lim["month"]
+            return (
+                lim["month"] is not None and self.store.month_total(key, cur) + cents > lim["month"]
+            )
         except Exception as exc:  # fail closed
             LOGGER.error("Supplier totals cannot be read", error_type=type(exc).__name__)
             return True
@@ -1329,7 +1351,9 @@ class CardRules:
                     details.pop("account", None)
                 if getattr(self._local, "supplier_wait", None) in SUPPLIER_RULES:
                     details["supplier"] = (
-                        "over" if self._local.supplier_wait == "supplier_over_limit" else "unreadable"
+                        "over"
+                        if self._local.supplier_wait == "supplier_over_limit"
+                        else "unreadable"
                     )
                 text += details_text(details)
             except Exception as exc:  # noqa: BLE001 (the card then shows the amount only)
@@ -1433,7 +1457,7 @@ class CardRules:
         except _CardBlock as block:
             return self._result(base, block), None
         if held:  # first: the approval is then a held link ("allow once" asks to be sure)
-            return base, link.rule
+            return base, link.rule  # pyright: ignore
         if payee_wait is not None:  # whatever the amount
             return base, payee_wait
         if supplier_wait is not None:  # above a limit of this supplier
@@ -1558,9 +1582,7 @@ class CardRules:
                     continue
             elif item in card.internal_numbers:
                 continue
-            if self.customers is not None and self.customers.is_session_contact(
-                session_id, item
-            ):
+            if self.customers is not None and self.customers.is_session_contact(session_id, item):
                 continue
             # an exact address on the business's trusted list (active, not pending); a
             # damaged list raises: the caller then makes the message wait
@@ -1599,7 +1621,7 @@ class CardRules:
                 pass
             return self.links.check_args(args), False
         try:
-            trusted, blocked = self.sites.lists()
+            trusted, blocked = self.sites.lists()  # pyright: ignore
         except Exception as exc:  # damaged or tampered store: fail closed
             LOGGER.error("Trusted website list check failed", error_type=type(exc).__name__)
             raise _CardBlock("link_store_error", 0.9)
@@ -1618,7 +1640,7 @@ class CardRules:
         if not held:
             return link, False
         self._local.held = (not_trusted, on_blocked)
-        self._local.similar = dict(link.similar)  # websites that look a lot like a trusted one
+        self._local.similar = dict(link.similar)  # websites that look a lot like a trusted one  # pyright: ignore
         return link, True
 
     def _url_extra_ok(self, host: str) -> bool:
@@ -1811,7 +1833,7 @@ class CardRules:
             value, value_cur = eff.get("hard_day", (None, None))
             if value is None or value_cur != currency:
                 return False
-            return self.store.total(self.card.helper_id, currency) + cents_sum > value
+            return self.store.total(self.card.helper_id, currency) + cents_sum > value  # pyright: ignore
         except Exception:  # noqa: BLE001 (cannot tell: no note)
             return False
 

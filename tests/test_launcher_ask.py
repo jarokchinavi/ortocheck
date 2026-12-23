@@ -53,7 +53,7 @@ def run() -> list[tuple[str, bool]]:
         box = dialog()
         buttons = [w for f in box.winfo_children() for w in f.winfo_children()]
         print("buttons:", [b.cget("text") for b in buttons])
-        next(b for b in buttons if b.cget("text") == "Back up now").invoke()
+        next(b for b in buttons if b.cget("text") == "Back up now").invoke()  # pyright: ignore
 
     try:
         for name, action in (("X", lambda: press_x(dialog())), ("Esc", esc), ("button", yes)):
@@ -79,7 +79,7 @@ def leftover_timer() -> int:
     def press(text: str) -> None:
         box = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)][-1]
         buttons = [w for f in box.winfo_children() for w in f.winfo_children()]
-        next(b for b in buttons if b.cget("text") == text).invoke()
+        next(b for b in buttons if b.cget("text") == text).invoke()  # pyright: ignore
 
     try:
         for _ in range(8):

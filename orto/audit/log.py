@@ -41,7 +41,9 @@ _CLEANUP_EVERY_SECONDS = 24 * 3600
 # Reasons stored as plain text: only the fixed texts Orto itself produces (producers call
 # register_reasons). Any other reason is stored as "custom reason #<keyed hash>".
 KNOWN_REASONS: set[str] = set()
-TRIAL_MARK = "Trial: "  # old rows only: new decisions are no longer marked; still accepted when stored
+TRIAL_MARK = (
+    "Trial: "  # old rows only: new decisions are no longer marked; still accepted when stored
+)
 
 
 def register_reasons(reasons: Any) -> None:
@@ -227,7 +229,9 @@ class AuditLog:
             # Never make a new key for an existing logbook: that would hide tampering.
             if not is_new or os.path.exists(self.anchor_path):
                 raise ValueError(f"audit: key missing ({key_path}) for an existing logbook")
-            fd = os.open(key_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o600)
+            fd = os.open(
+                key_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o600
+            )
             with os.fdopen(fd, "wb") as f:
                 f.write(lock_key.seal(secrets.token_hex(32).encode("ascii"), key_path))
         if os.name != "nt" and os.stat(key_path).st_mode & 0o077:  # Windows: no such modes
@@ -297,7 +301,7 @@ class AuditLog:
         """(seq, hash, extras digest) of a head marker or anchor; None if changed. A marker
         from before the digest existed reads as the digest of an empty list."""
         try:
-            items = json.loads(raw)
+            items = json.loads(raw)  # pyright: ignore
             if len(items) == 4:
                 seq, last_hash, digest, mac = items
                 if hmac.compare_digest(str(mac), self._mac("head2", seq, last_hash, digest)):
@@ -363,7 +367,7 @@ class AuditLog:
         but only when marker and anchor agree."""
         raw = self._meta("head")
         try:
-            legacy = len(json.loads(raw)) == 3
+            legacy = len(json.loads(raw)) == 3  # pyright: ignore
         except (ValueError, TypeError):
             return
         head, anchor = self._read_head(raw), self._read_head(self._read_anchor())
@@ -480,7 +484,8 @@ class AuditLog:
                         continue
                     state, inst, gen = entry["state"], entry["instance"], entry["gen"]
                     self._set_meta(
-                        new, json.dumps([state, inst, gen, self._mac("store2", new, state, inst, gen)])
+                        new,
+                        json.dumps([state, inst, gen, self._mac("store2", new, state, inst, gen)]),
                     )
                     self._conn.execute("DELETE FROM meta WHERE key = ?", (key,))
                 self._rehead()
@@ -505,9 +510,9 @@ class AuditLog:
                 good = hmac.compare_digest(str(mac), self._mac("store", name, state))
         except (ValueError, TypeError):
             good = False
-        if not good or state not in ("created", "reset") or type(gen) is not int:
+        if not good or state not in ("created", "reset") or type(gen) is not int:  # pyright: ignore
             raise ValueError(f"audit: the logbook's entry for the store {name[6:]} was changed")
-        return {"state": state, "instance": instance, "gen": gen}
+        return {"state": state, "instance": instance, "gen": gen}  # pyright: ignore
 
     def store_entry(self, db_path: str) -> dict[str, Any] | None:
         """{state, instance, gen} for a store file, or None (never seen). Raises
@@ -1303,7 +1308,7 @@ class AuditLog:
             if not good:
                 result["problem"] = "the monthly summary marker was changed"
                 return result
-            if (n, mac) != (expect - 1, prev):
+            if (n, mac) != (expect - 1, prev):  # pyright: ignore
                 result["problem"] = "the newest monthly summaries were removed"
                 return result
         result["ok"] = True

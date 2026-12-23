@@ -52,7 +52,12 @@ from starlette.background import BackgroundTask
 
 from orto import two_step
 from orto.audit import proof, record_decision, register_reasons
-from orto.job_card import money_hold, templates
+from orto.job_card import (
+    money_hold,
+    profile as profile_store,
+    supplier_limits as supplier_mod,
+    templates,
+)
 from orto.job_card.accounts import (
     REMEMBER_SECONDS,
     AccountBusy,
@@ -63,7 +68,6 @@ from orto.job_card.accounts import (
 )
 from orto.job_card.alerts import AlertError
 from orto.job_card.approvals import SENSITIVE_MARK_START, ApprovalError
-from orto.job_card.rules import readable_summary, split_details
 from orto.job_card.card import MONEY_NAMES, PATTERNS_HELP, JobCard, JobCardError
 from orto.job_card.card_changes import (
     START_PART,
@@ -72,27 +76,22 @@ from orto.job_card.card_changes import (
     count_changes,
     part_label,
 )
-from orto.job_card.limits import PLAIN_NAMES, LimitError, OverCardError, is_raise, money_text
-from orto.job_card.owner_notes import MAX_LENGTH as NOTE_MAX, NoteError, clean_text
-from orto.job_card import profile as profile_store
-from orto.job_card.switch_on import SwitchError
-from orto.job_card import supplier_limits as supplier_mod
-from orto.job_card.rules import SUPPLIER_KEY
-from orto.job_card.supplier_limits import (
-    SupplierLimitError,
-    money_text as sup_money_text,
-)
-from orto.job_card.suggest import MAX_Q as SUGGEST_MAX_Q
-from orto.job_card.trusted_payees import PayeeError
 from orto.job_card.check_switches import (
     ALWAYS_ON,
     IMMEDIATE_OFF,
     OPTIONAL,
     SwitchError as CheckSwitchError,
 )
+from orto.job_card.limits import PLAIN_NAMES, LimitError, OverCardError, is_raise, money_text
+from orto.job_card.owner_notes import MAX_LENGTH as NOTE_MAX, NoteError, clean_text
+from orto.job_card.rules import SUPPLIER_KEY, readable_summary, split_details
+from orto.job_card.suggest import MAX_Q as SUGGEST_MAX_Q
+from orto.job_card.supplier_limits import SupplierLimitError, money_text as sup_money_text
+from orto.job_card.switch_on import SwitchError
+from orto.job_card.trusted_payees import PayeeError
 from orto.job_card.trusted_recipients import RecipientError
-from orto.job_card.warning_words import WordError
 from orto.job_card.trusted_sites import SiteError, normalize_host
+from orto.job_card.warning_words import WordError
 from orto.mailer import MailError
 from orto.util import get_logger
 
@@ -188,7 +187,10 @@ WAIT_TEXT = "Too many wrong tries. Please wait a few minutes and try again."
 DONE = {
     "saved": ("ok", "Saved. Lower limits apply now; higher limits wait 24 hours."),
     "nothing": ("ok", "Nothing changed."),
-    "changed": ("bad", "The limits changed while you looked. Nothing was changed. Please look again."),
+    "changed": (
+        "bad",
+        "The limits changed while you looked. Nothing was changed. Please look again.",
+    ),
     "checked": ("ok", "Saved. This assistant's money follows its limits again."),
     "setting_now": ("ok", "Saved. This stricter setting works at once."),
     "setting_wait": (
@@ -207,7 +209,10 @@ DONE = {
     "no": ("bad", "Done: you said No. The action is blocked: your AI assistant does not do it."),
     "cancelled": ("ok", "Done: the raise is cancelled. The old limit stays."),
     "about_saved": ("ok", "Saved."),
-    "about_bad": ("bad", "That was not saved. Your name can have at most 80 characters and your company at most 120."),
+    "about_bad": (
+        "bad",
+        "That was not saved. Your name can have at most 80 characters and your company at most 120.",
+    ),
     "fb_saved": ("ok", "Saved on this computer. Nothing was sent."),
     "fb_done": ("ok", "Marked as done."),
     "fb_deleted": ("ok", "That note is deleted."),
@@ -240,10 +245,22 @@ DONE = {
     ),
     "nolog": ("bad", "The logbook is off, so Orto cannot make reports or receipts."),
     "alerts_off": ("ok", "Done: that device gets no more alerts."),
-    "link_once": ("ok", "Done: that one message may go ahead once. The website is still not trusted."),
-    "link_trust": ("ok", "Saved. The website is trusted after 24 hours. You can cancel until then."),
-    "link_nothing": ("bad", "Nothing was changed (already trusted, or a name that cannot be trusted)."),
-    "link_changed": ("bad", "The lists changed while you looked. Nothing was changed. Please look again."),
+    "link_once": (
+        "ok",
+        "Done: that one message may go ahead once. The website is still not trusted.",
+    ),
+    "link_trust": (
+        "ok",
+        "Saved. The website is trusted after 24 hours. You can cancel until then.",
+    ),
+    "link_nothing": (
+        "bad",
+        "Nothing was changed (already trusted, or a name that cannot be trusted).",
+    ),
+    "link_changed": (
+        "bad",
+        "The lists changed while you looked. Nothing was changed. Please look again.",
+    ),
     "site_wait": ("ok", "Saved. This takes effect after 24 hours. You can cancel until then."),
     "site_now": ("ok", "Done. This works at once."),
     "site_cancelled": ("ok", "Done: the waiting change is cancelled."),
@@ -265,25 +282,32 @@ DONE = {
     ),
     "supplier_cancelled": ("ok", "Done: the higher limits are cancelled. The old limits stay."),
     "supplier_changed": (
-        "bad", "The limits changed while you looked. Nothing was changed. Please look again."
+        "bad",
+        "The limits changed while you looked. Nothing was changed. Please look again.",
     ),
     "supplier_bad": ("bad", "Those limits cannot be saved. Nothing was changed."),
     "recipient_wait": (
-        "ok", "Saved. The address is trusted after 24 hours. You can cancel until then."
+        "ok",
+        "Saved. The address is trusted after 24 hours. You can cancel until then.",
     ),
     "recipient_removed": ("ok", "Done: the address is off the trusted list. This works at once."),
     "recipient_cancelled": ("ok", "Done: the waiting address is cancelled."),
     "check_wait": (
-        "ok", "Saved. The product is switched off after 24 hours. You can cancel until then."
+        "ok",
+        "Saved. The product is switched off after 24 hours. You can cancel until then.",
     ),
     "check_on": ("ok", "Done: the product is on. This works at once."),
     "check_off_now": ("ok", "Done: the product is switched off. This works at once."),
     "check_cancelled": ("ok", "Done: the waiting switch-off is cancelled. The product stays on."),
-    "check_nothing": ("bad", "Nothing was changed (it was already like that, or it cannot be switched)."),
+    "check_nothing": (
+        "bad",
+        "Nothing was changed (it was already like that, or it cannot be switched).",
+    ),
     "recipient_nothing": ("bad", "Nothing was changed (already trusted, or nothing to trust)."),
     "word_added": ("ok", "Done: the word is on the list. This works at once."),
     "word_wait": (
-        "ok", "Saved. The word is switched off after 24 hours. You can cancel until then."
+        "ok",
+        "Saved. The word is switched off after 24 hours. You can cancel until then.",
     ),
     "word_on": ("ok", "Done: the word is on. This works at once."),
     "word_deleted": ("ok", "Done: the word is deleted."),
@@ -345,13 +369,17 @@ ASSISTANT_ADDED = "You added a new assistant from ready-made assistant rules."
 # Old cards with "mode: trial" still load and work the same as enforce; they are not marked.
 # review finding 10: shown on every page after login while money waits after a store reset
 _BANNER: contextvars.ContextVar[str] = contextvars.ContextVar("orto_dashboard_banner", default="")
-_WAIT_LEFT: contextvars.ContextVar[int] = contextvars.ContextVar("orto_dashboard_wait_left", default=0)
+_WAIT_LEFT: contextvars.ContextVar[int] = contextvars.ContextVar(
+    "orto_dashboard_wait_left", default=0
+)
 _OFF_PRODUCTS: contextvars.ContextVar[frozenset] = contextvars.ContextVar(
     "orto_dashboard_off_products", default=frozenset()
 )
 # menu key -> product name (check_switches.OPTIONAL): a product that is switched off leaves the menu
 MENU_PRODUCTS = {"words": "words", "recipients": "recipients"}
-_WAITING_N: contextvars.ContextVar[int] = contextvars.ContextVar("orto_dashboard_waiting_n", default=0)
+_WAITING_N: contextvars.ContextVar[int] = contextvars.ContextVar(
+    "orto_dashboard_waiting_n", default=0
+)
 ASSISTANT_SETTING = "You changed a setting of an assistant (its rules file)."
 register_reasons([ASSISTANT_ADDED, ASSISTANT_SETTING])
 
@@ -502,7 +530,9 @@ THEMES = {"dark": "Dark", "light": "Light", "device": "Same as my device"}
 THEME_SECONDS = 365 * 24 * 3600
 _THEME: contextvars.ContextVar[str] = contextvars.ContextVar("orto_dashboard_theme", default="dark")
 _HERE: contextvars.ContextVar[str] = contextvars.ContextVar("orto_dashboard_here", default="")
-_BACK_OK = re.compile(r"/dashboard(/[A-Za-z0-9._~%:@!$'()*+,;=/-]*)?(\?[A-Za-z0-9._~%:@!$'()*+,;=/&?-]*)?")
+_BACK_OK = re.compile(
+    r"/dashboard(/[A-Za-z0-9._~%:@!$'()*+,;=/-]*)?(\?[A-Za-z0-9._~%:@!$'()*+,;=/&?-]*)?"
+)
 
 
 def theme_of(raw: str | None) -> str:
@@ -563,75 +593,167 @@ class TourStep(NamedTuple):
 
 
 TOUR_STEPS = (
-    TourStep("/", "map", "Your Changes map",
-             "This map shows what each assistant may do and what changed lately. Open a part to "
-             "see the details in plain words.", "Nothing to click yet. Press Next."),
-    TourStep("/", "waiting", "Waiting for you",
-             "When an assistant wants to do something that needs your OK, it waits here. You "
-             "answer Yes or No. No answer in time counts as No.", "Press Next."),
-    TourStep("/", "menu-assistants", "Assistants & rules",
-             "This is where your assistants and their rules live.",
-             "Click \"Assistants & rules\" in the menu.", True),
-    TourStep("/assistants", "addbtn", "Add an assistant",
-             "Press this button to give a new assistant its rules.",
-             "Click \"Add assistant\".", True),
-    TourStep("/assistants/add", "tpl-support", "Ready-made rules",
-             "Pick a ready-made set: Customer support, Sales questions or Bookings. You may make "
-             "it stricter, never looser than the ready-made one.",
-             "Click \"Use this one\".", True),
-    TourStep("/assistants/add?template=support", "rules", "The rules",
-             "Each line is one rule in plain words. The rules apply from the first day.", "Press Next."),
-    TourStep("/assistants", "switchon", "Switch an assistant on",
-             "Switching on asks for your PIN and a code from your authenticator app. It starts "
-             "after 24 hours, and you can cancel until then.", "Press Next.",
-             missing="Nothing to switch on here: add an assistant first. If you already added "
-                     "one, it is already waiting or on, so there is no Switch on button."),
-    TourStep("/assistants", "money", "Money limits",
-             "For an assistant that can move money, set how much it may pay alone each time and "
-             "each day, and what it may never do. Stricter works at once, looser waits 24 hours.",
-             "Press Next.",
-             missing="The Money limits button appears once you have an assistant that can move money."),
-    TourStep("/products", "menu-products", "Products",
-             "Here you turn each product on or off with a slide switch: the link check, the "
-             "sensitive-data warning, warning words and trusted recipients. On works at once; "
-             "off asks for your PIN and a code.", "Press Next."),
-    TourStep("/websites", "menu-websites", "Trusted websites",
-             "Websites your assistants may open, and sites that are always blocked.",
-             "Press Next."),
-    TourStep("/suppliers", "menu-suppliers", "Suppliers",
-             "Only the people and firms on this list may be paid. Here you see each supplier, "
-             "its limits and what was paid. Adding one asks for your PIN and a code.",
-             "Press Next.")
+    TourStep(
+        "/",
+        "map",
+        "Your Changes map",
+        "This map shows what each assistant may do and what changed lately. Open a part to "
+        "see the details in plain words.",
+        "Nothing to click yet. Press Next.",
+    ),
+    TourStep(
+        "/",
+        "waiting",
+        "Waiting for you",
+        "When an assistant wants to do something that needs your OK, it waits here. You "
+        "answer Yes or No. No answer in time counts as No.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/",
+        "menu-assistants",
+        "Assistants & rules",
+        "This is where your assistants and their rules live.",
+        'Click "Assistants & rules" in the menu.',
+        True,
+    ),
+    TourStep(
+        "/assistants",
+        "addbtn",
+        "Add an assistant",
+        "Press this button to give a new assistant its rules.",
+        'Click "Add assistant".',
+        True,
+    ),
+    TourStep(
+        "/assistants/add",
+        "tpl-support",
+        "Ready-made rules",
+        "Pick a ready-made set: Customer support, Sales questions or Bookings. You may make "
+        "it stricter, never looser than the ready-made one.",
+        'Click "Use this one".',
+        True,
+    ),
+    TourStep(
+        "/assistants/add?template=support",
+        "rules",
+        "The rules",
+        "Each line is one rule in plain words. The rules apply from the first day.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/assistants",
+        "switchon",
+        "Switch an assistant on",
+        "Switching on asks for your PIN and a code from your authenticator app. It starts "
+        "after 24 hours, and you can cancel until then.",
+        "Press Next.",
+        missing="Nothing to switch on here: add an assistant first. If you already added "
+        "one, it is already waiting or on, so there is no Switch on button.",
+    ),
+    TourStep(
+        "/assistants",
+        "money",
+        "Money limits",
+        "For an assistant that can move money, set how much it may pay alone each time and "
+        "each day, and what it may never do. Stricter works at once, looser waits 24 hours.",
+        "Press Next.",
+        missing="The Money limits button appears once you have an assistant that can move money.",
+    ),
+    TourStep(
+        "/products",
+        "menu-products",
+        "Products",
+        "Here you turn each product on or off with a slide switch: the link check, the "
+        "sensitive-data warning, warning words and trusted recipients. On works at once; "
+        "off asks for your PIN and a code.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/websites",
+        "menu-websites",
+        "Trusted websites",
+        "Websites your assistants may open, and sites that are always blocked.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/suppliers",
+        "menu-suppliers",
+        "Suppliers",
+        "Only the people and firms on this list may be paid. Here you see each supplier, "
+        "its limits and what was paid. Adding one asks for your PIN and a code.",
+        "Press Next.",
+    )
     if supplier_mod.SUPPLIERS_LIVE
-    else TourStep("/payees", "menu-payees", "Trusted payees",
-                  "Only the people and firms on this list may be paid. Adding one asks for "
-                  "your PIN and a code.", "Press Next."),
-    TourStep("/recipients", "menu-recipients", "Trusted recipients",
-             "Email addresses your assistants may write to without asking you. A message with "
-             "a card number, ID number or bank account number still waits for your Yes.", "Press Next.",
-             missing="Trusted recipients is switched off, so it is not in the menu. Switch it "
-                     "on in Products."),
-    TourStep("/words", "menu-words", "Warning words",
-             "A message with one of these words waits for your Yes. Adding a word works at "
-             "once; each word has a slide switch: On at once, Off asks for your PIN and a code.", "Press Next.",
-             missing="Warning words is switched off, so it is not in the menu. Switch it on "
-                     "in Products."),
-    TourStep("/logbook", "menu-logbook", "Logbook",
-             "Everything an assistant tried is written here: allowed, waiting or blocked.",
-             "Press Next."),
-    TourStep("/reports", "menu-reports", "Reports",
-             "Make a signed report of a time period, to keep or to show someone.", "Press Next."),
-    TourStep("/settings", "settings", "Settings",
-             "Your PIN, alerts on this phone, the About you box, the theme and your login.",
-             "Press Next."),
-    TourStep("/feedback", "feedback", "Something does not work",
-             "Write down what went wrong, in your own words, so it can be fixed.", "Press Next."),
-    TourStep("/help", "menu-help", "Help",
-             "You are done. Help brings this back any time.", "Press Next to finish."),
+    else TourStep(
+        "/payees",
+        "menu-payees",
+        "Trusted payees",
+        "Only the people and firms on this list may be paid. Adding one asks for "
+        "your PIN and a code.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/recipients",
+        "menu-recipients",
+        "Trusted recipients",
+        "Email addresses your assistants may write to without asking you. A message with "
+        "a card number, ID number or bank account number still waits for your Yes.",
+        "Press Next.",
+        missing="Trusted recipients is switched off, so it is not in the menu. Switch it "
+        "on in Products.",
+    ),
+    TourStep(
+        "/words",
+        "menu-words",
+        "Warning words",
+        "A message with one of these words waits for your Yes. Adding a word works at "
+        "once; each word has a slide switch: On at once, Off asks for your PIN and a code.",
+        "Press Next.",
+        missing="Warning words is switched off, so it is not in the menu. Switch it on "
+        "in Products.",
+    ),
+    TourStep(
+        "/logbook",
+        "menu-logbook",
+        "Logbook",
+        "Everything an assistant tried is written here: allowed, waiting or blocked.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/reports",
+        "menu-reports",
+        "Reports",
+        "Make a signed report of a time period, to keep or to show someone.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/settings",
+        "settings",
+        "Settings",
+        "Your PIN, alerts on this phone, the About you box, the theme and your login.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/feedback",
+        "feedback",
+        "Something does not work",
+        "Write down what went wrong, in your own words, so it can be fixed.",
+        "Press Next.",
+    ),
+    TourStep(
+        "/help",
+        "menu-help",
+        "Help",
+        "You are done. Help brings this back any time.",
+        "Press Next to finish.",
+    ),
 )
 TOUR_K = len(TOUR_STEPS)
 TOUR_KEYS = tuple(dict.fromkeys(s.target for s in TOUR_STEPS))
-_TOUR_NO_ID = ("settings", "feedback", "money") + tuple(k for k in TOUR_KEYS if k.startswith("menu-"))
+_TOUR_NO_ID = ("settings", "feedback", "money") + tuple(
+    k for k in TOUR_KEYS if k.startswith("menu-")
+)
 _TOUR_MENU_OPEN = ("settings", "feedback")  # in the phone menu's lower part
 
 
@@ -703,7 +825,7 @@ def _tour_card(body: str) -> str:
         f'<p class="tour-title">{escape(step.title)}</p><p>{escape(step.text)}</p>{note}'
         f'<p class="muted tour-hint">{escape(step.hint)}</p>'
         f'<div class="tour-acts">{back}<a class="button main" href="{nxt}">'
-        f'{"Finish" if n == TOUR_K else "Next"}</a>'
+        f"{'Finish' if n == TOUR_K else 'Next'}</a>"
         f'<a class="tour-skip" href="{skip}">Skip tour</a></div></aside>'
     )
 
@@ -720,15 +842,15 @@ def _tour_css() -> str:
     return (
         f"{on}{{position:relative;z-index:30;outline:3px solid var(--teal);outline-offset:3px;"
         "border-radius:10px;animation:tourpulse 1.6s ease-in-out infinite}\n"
-        f"{pe(on, 'before')}{{content:\"\";position:absolute;left:28px;top:100%;margin-top:5px;"
+        f'{pe(on, "before")}{{content:"";position:absolute;left:28px;top:100%;margin-top:5px;'
         "border:10px solid transparent;border-top:0;border-bottom-color:var(--teal);z-index:70;"
         "pointer-events:none}\n"
-        f"{pe(on, 'after')}{{content:\"Look here\";position:absolute;left:10px;top:100%;"
+        f'{pe(on, "after")}{{content:"Look here";position:absolute;left:10px;top:100%;'
         "margin-top:15px;padding:4px 12px;border-radius:99px;background:var(--teal);"
         "color:var(--on-teal);font:700 14px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;"
         "z-index:70;pointer-events:none;box-shadow:0 6px 16px var(--shadow);"
         "text-decoration:none;font-weight:700;border:0;transform:none;width:auto;height:auto}\n"
-        f"{pe(click, 'after')}{{content:\"Click here\"}}\n"
+        f'{pe(click, "after")}{{content:"Click here"}}\n'
         "@keyframes tourpulse{0%,100%{box-shadow:0 0 0 0 rgba(45,224,194,.55)}"
         "50%{box-shadow:0 0 0 9px rgba(45,224,194,0)}}\n"
         + ",".join(f'body[data-tour-on="{k}"] nav [data-tour="{k}"]' for k in TOUR_KEYS)
@@ -745,7 +867,7 @@ def _tour_css() -> str:
         ".tour-card p{margin:3px 0}\n"
         ".tour-step{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;"
         "color:var(--teal)}\n"
-        ".tour-title{font:700 18px/1.25 \"Space Grotesk\",Inter,sans-serif}\n"
+        '.tour-title{font:700 18px/1.25 "Space Grotesk",Inter,sans-serif}\n'
         ".tour-note{color:var(--amber);font-weight:600}\n"
         ".tour-hint{font-weight:600}\n"
         ".tour-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}\n"
@@ -771,14 +893,28 @@ def _welcome_card() -> str:
 
 TOUR_TOPICS = (
     ("Changes map", "A picture of what each assistant may do and what changed lately.", 1),
-    ("Waiting for you", "Things an assistant cannot do without your Yes. No answer counts as No.", 2),
+    (
+        "Waiting for you",
+        "Things an assistant cannot do without your Yes. No answer counts as No.",
+        2,
+    ),
     ("Assistants & rules", "Your assistants and their rules, in plain words.", 3),
-    ("Add an assistant (ready-made rules)",
-     "Start from ready-made rules for support, sales or bookings, then make them stricter.", 4),
-    ("Switch an assistant on",
-     "Needs your PIN and a code from your authenticator app, and starts after 24 hours.", 7),
+    (
+        "Add an assistant (ready-made rules)",
+        "Start from ready-made rules for support, sales or bookings, then make them stricter.",
+        4,
+    ),
+    (
+        "Switch an assistant on",
+        "Needs your PIN and a code from your authenticator app, and starts after 24 hours.",
+        7,
+    ),
     ("Money limits", "How much an assistant may pay alone, and what it may never do.", 8),
-    ("Products", "Turn the link check, the sensitive-data warning, warning words and trusted recipients on or off.", 9),
+    (
+        "Products",
+        "Turn the link check, the sensitive-data warning, warning words and trusted recipients on or off.",
+        9,
+    ),
     ("Trusted websites", "The websites an assistant may open, and the ones that are blocked.", 10),
     (
         ("Suppliers", "The people and firms an assistant may pay, with a limit for each.", 11)
@@ -786,12 +922,18 @@ TOUR_TOPICS = (
         else ("Trusted payees", "The people and firms an assistant may pay.", 11)
     ),
     ("Trusted recipients", "The email addresses an assistant may write to without asking.", 12),
-    ("Warning words",
-     "Words that make a message wait for your Yes, like invoice or IBAN. You choose the list.", 13),
+    (
+        "Warning words",
+        "Words that make a message wait for your Yes, like invoice or IBAN. You choose the list.",
+        13,
+    ),
     ("Logbook", "Everything an assistant tried, and what happened.", 14),
     ("Reports", "A signed report of a time period, to keep or to show someone.", 15),
-    ("Settings (PIN, alerts, About you)",
-     "Your PIN, alerts on this phone, who you are, theme and login.", 16),
+    (
+        "Settings (PIN, alerts, About you)",
+        "Your PIN, alerts on this phone, who you are, theme and login.",
+        16,
+    ),
     ("Something does not work", "Write down what went wrong, and send it to the Orto team.", 17),
     ("Help", "This page. It brings the tour back any time.", 18),
 )
@@ -842,10 +984,12 @@ PALETTE_LIGHT = (
     "color-scheme:light"
 )
 STYLE = (
-    f":root{{{PALETTE_DARK}}}\n"
-    f":root[data-theme=light]{{{PALETTE_LIGHT}}}\n"
-    f"@media (prefers-color-scheme:light){{:root:not([data-theme]){{{PALETTE_LIGHT}}}}}\n"
-) + """*{box-sizing:border-box}
+    (
+        f":root{{{PALETTE_DARK}}}\n"
+        f":root[data-theme=light]{{{PALETTE_LIGHT}}}\n"
+        f"@media (prefers-color-scheme:light){{:root:not([data-theme]){{{PALETTE_LIGHT}}}}}\n"
+    )
+    + """*{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text)}
 body{background:radial-gradient(900px 520px at 78% -8%,var(--glow1),transparent 70%),var(--bg)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -1195,11 +1339,16 @@ label.check,label.check input{cursor:pointer}
 input:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 """
+)
 STYLE += _tour_css()
 
 
 def _doc(
-    title: str, body: str, refresh: bool = False, script: bool = False, body_attr: str = "",
+    title: str,
+    body: str,
+    refresh: bool = False,
+    script: bool = False,
+    body_attr: str = "",
     suggest: bool = False,
 ) -> str:
     meta = '<meta http-equiv="refresh" content="60">' if refresh else ""
@@ -1285,7 +1434,7 @@ def shell(
             return f'<span class="soonitem">{escape(text)} <span class="tag soon">Coming soon</span></span>'
         return (
             f'<a class="{"on" if key == active or (key == "changes" and active == "waiting") else ""}"'
-            f' {_tt("menu-" + key, href)}>{escape(text)}</a>'
+            f" {_tt('menu-' + key, href)}>{escape(text)}</a>"
         )
 
     links = "".join(
@@ -1302,7 +1451,9 @@ def shell(
     )
     badge = (
         f'<a class="hbadge" href="{PATH}/#waiting" aria-label="{count} waiting for you">{count}'
-        '<span aria-hidden="true"> waiting</span></a>' if count else ""
+        '<span aria-hidden="true"> waiting</span></a>'
+        if count
+        else ""
     )
     burger = (
         '<label class="menu-btn" for="menu" role="button" aria-label="Open menu">'
@@ -1312,8 +1463,8 @@ def shell(
     feedback_on = ' class="on"' if active == "feedback" else ""
     foot = (
         '<div class="navfoot">'
-        f'<a{settings_on} {_tt("settings", PATH + "/settings")}>Settings</a>'
-        f'<a{feedback_on} {_tt("feedback", PATH + "/feedback")}>Something does not work</a>{_theme_cycle(csrf, True)}'
+        f"<a{settings_on} {_tt('settings', PATH + '/settings')}>Settings</a>"
+        f"<a{feedback_on} {_tt('feedback', PATH + '/feedback')}>Something does not work</a>{_theme_cycle(csrf, True)}"
         f'<form method="post" action="{PATH}/logout">{_csrf(csrf)}'
         '<button class="link" type="submit">Log out</button></form></div>'
     )
@@ -1335,7 +1486,9 @@ def shell(
     )
 
 
-def _theme_form(csrf: str, choice: str, label: str, css: str = "", pressed: bool | None = None) -> str:
+def _theme_form(
+    csrf: str, choice: str, label: str, css: str = "", pressed: bool | None = None
+) -> str:
     state = "" if pressed is None else f' aria-pressed="{"true" if pressed else "false"}"'
     return (
         f'<form method="post" action="{PATH}/theme">{_csrf(csrf)}{_hidden("theme", choice)}'
@@ -1356,7 +1509,7 @@ def _theme_cycle(csrf: str, arrow: bool = False) -> str:
         label = f"Theme <b>{escape(THEMES[now] if now != 'device' else 'Device')}</b>"
     return (
         f'<form method="post" action="{PATH}/theme">{_csrf(csrf)}{_hidden("theme", nxt)}'
-        f'{_hidden("back", _HERE.get())}'
+        f"{_hidden('back', _HERE.get())}"
         f'<button class="themebtn" type="submit" title="Change to: {escape(THEMES[nxt])}">'
         f"{label}</button></form>"
     )
@@ -1453,7 +1606,9 @@ def render_setup(message=None, keep: dict | None = None) -> str:
         '<p class="muted">This is your own login for this Orto. The one-time setup code is '
         "shown in the window where Orto was started.</p>"
         f'<form class="card" method="post" action="{PATH}/setup">'
-        + _field("Setup code (from the Orto window)", "setup_code", value=keep.get("setup_code", ""))
+        + _field(
+            "Setup code (from the Orto window)", "setup_code", value=keep.get("setup_code", "")
+        )
         + _field("Your email address", "email", "email", "username", keep.get("email", ""))
         + _field("Password (at least 12 characters)", "password", "password", "new-password")
         + _field("Password again", "password2", "password", "new-password")
@@ -1809,7 +1964,7 @@ def _held_note(rec: dict[str, Any], held: dict[str, Any] | None) -> str:
         return '<br><span class="muted">Already answered or expired.</span>'
     hosts = list(dict.fromkeys(link["on_blocked_list"] + link["hosts"]))
     return (
-        f'<br>Website: <b>{escape(_hosts_text(hosts))}</b> · '
+        f"<br>Website: <b>{escape(_hosts_text(hosts))}</b> · "
         f'<a class="inl" href="{PATH}/waiting">Waits for you: answer on Waiting</a>'
     )
 
@@ -1887,7 +2042,9 @@ def _waiting_title(item: dict[str, Any]) -> tuple[str, str]:
     summary = split_details(str(item.get("summary") or ""))[0]
     m = _MONEY_TITLE.match(summary)
     if m:
-        return f"{m.group(1)} {m.group(2)}", re.sub(r"\s*\(warning: .*?\?\)", "", m.group(3)).strip()
+        return f"{m.group(1)} {m.group(2)}", re.sub(
+            r"\s*\(warning: .*?\?\)", "", m.group(3)
+        ).strip()
     tool = str(item.get("tool") or "")
     head = summary.split(" (", 1)[0]
     extra = summary[len(head) :].strip()
@@ -1944,10 +2101,10 @@ def _money_lines(item: dict[str, Any], payee_shown: bool = False) -> str:
     elif details.get("untrusted"):
         html += '<p class="msg bad"><b>Goes to a bank account that is not trusted.</b></p>'
     if details.get("supplier") == "over":
-        html += "<p class=\"msg bad\"><b>Above this supplier's limit.</b></p>"
+        html += '<p class="msg bad"><b>Above this supplier\'s limit.</b></p>'
     elif details.get("supplier") == "unreadable":
         html += (
-            "<p class=\"msg bad\"><b>This supplier's limits cannot be read, so you check every "
+            '<p class="msg bad"><b>This supplier\'s limits cannot be read, so you check every '
             "payment to it.</b></p>"
         )
     if item.get("over") in OVER_TEXT:
@@ -1972,7 +2129,7 @@ def render_overview(
     Yes/No link), the day's numbers, then the Changes map (collapsed, details on click)."""
     summary = (
         f'<p class="muted" id="today">Today: {counts["allowed"]} allowed, {counts["blocked"]} blocked. '
-        f'Waiting now: {counts["waiting"]} (the same ask repeated counts once; logins and settings are not counted).</p>'
+        f"Waiting now: {counts['waiting']} (the same ask repeated counts once; logins and settings are not counted).</p>"
     )
     items = _by_time(waiting) if isinstance(waiting, list) else []
     if items:
@@ -1980,8 +2137,16 @@ def render_overview(
             '<div class="card waitcard"><div class="row"><span class="word amber">Waiting'
             f'</span><span class="muted">{escape(_minutes_left(i))} · no answer = No</span></div>'
             f'<p class="ttl">{escape(_waiting_title(i)[0])}</p>'
-            + (f'<p class="muted">{escape(_waiting_title(i)[1])}</p>' if _waiting_title(i)[1] else "")
-            + (f'<p class="msg bad"><b>{escape(_sensitive_short(i))}</b></p>' if _sensitive_short(i) else "")
+            + (
+                f'<p class="muted">{escape(_waiting_title(i)[1])}</p>'
+                if _waiting_title(i)[1]
+                else ""
+            )
+            + (
+                f'<p class="msg bad"><b>{escape(_sensitive_short(i))}</b></p>'
+                if _sensitive_short(i)
+                else ""
+            )
             + _money_lines(i)
             + f'<p class="muted">Assistant: {escape(str(i["helper_id"]))}</p>'
             f'<div class="row acts"><a class="button yes" href="{PATH}/waiting">Yes or No</a></div>'
@@ -2027,8 +2192,9 @@ def _back_to_assistants() -> str:
     return f'<p class="backlink"><a href="{PATH}/assistants">&larr; Back to Assistants &amp; rules</a></p>'
 
 
-def _slide_switch(csrf: str, path: str, field: str, value: str, name: str, on: bool,
-                  waiting: str = "") -> str:
+def _slide_switch(
+    csrf: str, path: str, field: str, value: str, name: str, on: bool, waiting: str = ""
+) -> str:
     """A slide switch (CSS only): a submit button in its own POST form (with the csrf), a pill
     track with a round knob and the word On or Off. Pressing it posts to `path` with the
     hidden `field`=`value`. waiting: a switch-off is waiting; the text is e.g. "Off in 24
@@ -2115,8 +2281,11 @@ def render_assistants(
     cards = [
         f'<p><a class="button" {_tt("addbtn", PATH + "/assistants/add")}>Add assistant</a> '
         f'<a class="button" href="{PATH}/websites">Trusted websites</a> '
-        + (f'<a class="button" href="{PATH}/suppliers">Suppliers</a></p>'
-           if supplier_mod.SUPPLIERS_LIVE else f'<a class="button" href="{PATH}/payees">Trusted payees</a></p>')
+        + (
+            f'<a class="button" href="{PATH}/suppliers">Suppliers</a></p>'
+            if supplier_mod.SUPPLIERS_LIVE
+            else f'<a class="button" href="{PATH}/payees">Trusted payees</a></p>'
+        )
     ]
     for helper, guard in sorted(guards.items()):
         card = guard.job_card
@@ -2151,7 +2320,9 @@ def render_assistants(
         )
     if (new_cards or switch_note) and switch is not None:
         cards.append(
-            '<section class="card" ' + _tt("switchon") + '><h2>New assistants (from "Add assistant")</h2>'
+            '<section class="card" '
+            + _tt("switchon")
+            + '><h2>New assistants (from "Add assistant")</h2>'
             '<p class="muted">Switching one on asks for your PIN and a code from your '
             "authenticator app and starts after 24 hours (you can cancel until then). Then "
             "Orto then makes its key and shows it once here. Pause and Switch off work at once."
@@ -2163,7 +2334,9 @@ def render_assistants(
         )
     elif new_cards:
         cards.append(
-            '<section class="card" ' + _tt("switchon") + '><h2>New assistants, not switched on yet</h2>'
+            '<section class="card" '
+            + _tt("switchon")
+            + "><h2>New assistants, not switched on yet</h2>"
             '<p class="muted">Saved here. '
             + escape(
                 switch_note
@@ -2188,7 +2361,9 @@ def _product_row(csrf: str, item: dict[str, Any]) -> str:
     elif item["seconds_left"] is not None:
         left = escape(_hours_left(item["seconds_left"]).removeprefix("active in "))
         extra = (
-            _slide_switch(csrf, "/products/off", "check", name, title, True, waiting=f"Off in {left}")
+            _slide_switch(
+                csrf, "/products/off", "check", name, title, True, waiting=f"Off in {left}"
+            )
             + f'<form method="post" action="{PATH}/products/cancel">{_csrf(csrf)}'
             f'{_hidden("check", name)}<button class="no" type="submit" '
             f'aria-label="Cancel switching off {escape(title, quote=True)}">Cancel</button></form>'
@@ -2208,7 +2383,7 @@ def render_products(
     """The Products page: always on (no switch), the products you can switch, and the ones
     that are Coming soon (name and tag only). products None = the settings cannot be read."""
     always = "".join(
-        f"<tr><td><b>{escape(name)}</b><br><span class=\"muted\">{escape(text)}</span></td>"
+        f'<tr><td><b>{escape(name)}</b><br><span class="muted">{escape(text)}</span></td>'
         '<td><span class="on-off green">Always on</span></td></tr>'
         for name, text in ALWAYS_ON
     )
@@ -2224,8 +2399,7 @@ def render_products(
     if recipients_damaged:
         switches = _warning(RECIPIENTS_DAMAGED) + switches
     soon = "".join(
-        f'<tr><td>{escape(n)}</td><td><span class="tag soon">Coming soon'
-        "</span></td></tr>"
+        f'<tr><td>{escape(n)}</td><td><span class="tag soon">Coming soon</span></td></tr>'
         for n in COMING_SOON_CHECKS + (() if supplier_mod.SUPPLIERS_LIVE else ("Suppliers",))
     )
     body = (
@@ -2259,11 +2433,15 @@ def render_add_choose(csrf) -> str:
     cards = []
     for key, item in templates.TEMPLATES.items():
         first = str(item["plain"]).split(". ")[0].rstrip(".") + "."
-        rest = str(item["plain"])[len(first):].strip()  # the description is shown once
+        rest = str(item["plain"])[len(first) :].strip()  # the description is shown once
         cards.append(  # noqa: PERF401
             f'<section class="card"><h2>{escape(item["title"])}</h2>'
             f"<p>{escape(first)}</p>"
-            + (f"<details><summary>Details</summary><p>{escape(rest)}</p></details>" if rest else "")
+            + (
+                f"<details><summary>Details</summary><p>{escape(rest)}</p></details>"
+                if rest
+                else ""
+            )
             + f'<a class="button" {_tt("tpl-" + key, PATH + "/assistants/add?template=" + key)}>Use this one</a>'
             "</section>"
         )
@@ -2322,8 +2500,7 @@ def render_add_edit(
         f"Add assistant: {item['title']}",
         "assistants",
         csrf,
-        _back_to_assistants()
-        + f"<p>{escape(item['plain'])}</p>"
+        _back_to_assistants() + f"<p>{escape(item['plain'])}</p>"
         '<p class="muted">Each line is one rule in plain words. You may remove lines, lower '
         "amounts, change the assistant name, what it does and the end date (at most 90 days "
         "from today). Lines that allow more than the ready-made rules are blocked. Keep "
@@ -2375,7 +2552,9 @@ def render_settings_of(csrf, helper: str, view: dict[str, Any], message=None) ->
 
     body = [
         row(
-            "replies", "Who replies may go to", card.only_customer,
+            "replies",
+            "Who replies may go to",
+            card.only_customer,
             None if file_card is None else file_card.only_customer,
             "On: a reply, email or text message goes only to the customer it talks with (and "
             "your own addresses and numbers); any other address waits for your Yes.",
@@ -2387,7 +2566,9 @@ def render_settings_of(csrf, helper: str, view: dict[str, Any], message=None) ->
     if "refund" in card.tools.values():
         body.append(
             row(
-                "refunds", "Small refunds", card.refunds_wait,
+                "refunds",
+                "Small refunds",
+                card.refunds_wait,
                 None if file_card is None else file_card.refunds_wait,
                 "Every refund waits for your Yes, whatever the amount.",
                 "Small refunds go automatically within the AI-alone limits (larger ones wait "
@@ -2399,8 +2580,9 @@ def render_settings_of(csrf, helper: str, view: dict[str, Any], message=None) ->
     if not view["editable"]:
         body.append(f'<p class="muted">{escape(view["note"])}</p>')
     body.append(f'<a class="button" href="{PATH}/assistants">Back to assistants</a>')
-    return shell(f"Settings: {helper}", "assistants", csrf,
-                 _back_to_assistants() + "".join(body), message)
+    return shell(
+        f"Settings: {helper}", "assistants", csrf, _back_to_assistants() + "".join(body), message
+    )
 
 
 def render_add_saved(csrf, helper: str, path: str) -> str:
@@ -2530,7 +2712,7 @@ def render_money(
             '<button class="no" type="submit">Cancel this raise</button></form></section>'
         )
     help_more = (
-        "<details class=\"help\"><summary>How this works</summary>"
+        '<details class="help"><summary>How this works</summary>'
         '<p class="legend"><span class="dot green"></span>The assistant does it by itself '
         '<span class="dot amber"></span>The assistant asks you first: you say Yes or No '
         '<span class="dot red"></span>Never, not even with your Yes</p>'
@@ -2555,8 +2737,9 @@ def render_money(
         + "<h2>Recent money decisions</h2>"
         + _log_rows(recent)
     )
-    return shell(f"Money limits: {helper}", "assistants", csrf,
-                 _back_to_assistants() + body, message)
+    return shell(
+        f"Money limits: {helper}", "assistants", csrf, _back_to_assistants() + body, message
+    )
 
 
 def _hours_left(seconds: int) -> str:
@@ -2576,7 +2759,10 @@ def render_logbook(csrf, records, show, message=None, system: bool = False, held
         f'<a href="{PATH}/logbook?show={key}{sys_q}" class="{"word" if key == show else "muted"}">'
         f"{text}</a>"
         for key, text in (
-            ("all", "Everything"), ("blocked", "Blocked"), ("allowed", "Allowed"), ("links", "Links"),
+            ("all", "Everything"),
+            ("blocked", "Blocked"),
+            ("allowed", "Allowed"),
+            ("links", "Links"),
         )  # fmt: skip
     )
     if not system:
@@ -2625,14 +2811,12 @@ def _link_card(csrf: str, item: dict[str, Any], held: dict[str, Any]) -> str:
         near = held.get("similar") or {}
         if near:
             first = next(iter(near))
-            reason = (
-                f"Looks a lot like {near[first]}: check it is the real one. " + reason
-            )
+            reason = f"Looks a lot like {near[first]}: check it is the real one. " + reason
 
     def choice(which: str, kind: str, label: str) -> str:
         return (
             f'<form method="post" action="{PATH}/waiting/link">{_csrf(csrf)}'
-            f'{_hidden("approval_id", aid)}{_hidden("choice", which)}'
+            f"{_hidden('approval_id', aid)}{_hidden('choice', which)}"
             f'<button class="{kind}" type="submit">{escape(label)}</button></form>'
         )
 
@@ -2649,9 +2833,8 @@ def _link_card(csrf: str, item: dict[str, Any], held: dict[str, Any]) -> str:
         + choice("once", "yes", "Allow this once")
         + choice("trust", "main", "Always trust this website")
         + f'<form method="post" action="{PATH}/waiting/answer">{_csrf(csrf)}'
-        f'{_hidden("approval_id", aid)}{_hidden("answer", "no")}'
-        '<button class="no" type="submit">No, block</button></form>'
-        + "</div></section>"
+        f"{_hidden('approval_id', aid)}{_hidden('answer', 'no')}"
+        '<button class="no" type="submit">No, block</button></form>' + "</div></section>"
     )
 
 
@@ -2697,7 +2880,9 @@ def _sensitive_short(item: dict[str, Any]) -> str:
     if SENSITIVE_MARK_START not in summary:
         return ""
     text = summary.split(SENSITIVE_MARK_START, 1)[1].split("?)", 1)[0]
-    m = re.match(r'(?:message|action) contains (?:a |an )?(the word "[^"]{1,60}"|.+?)(?: \(IBAN\))?\.', text)
+    m = re.match(
+        r'(?:message|action) contains (?:a |an )?(the word "[^"]{1,60}"|.+?)(?: \(IBAN\))?\.', text
+    )
     if not m:
         return ""
     what = m.group(1)
@@ -2745,8 +2930,11 @@ def render_waiting(
             + (_payee_lines(payee) if payee is not None else "")
             + _money_lines(item, payee_shown=payee is not None)
             + _sensitive_line(item)
-            + (f'<p>To: <b>{escape(", ".join(to["addresses"]))}</b> (not a trusted '
-               "address)</p>" if to is not None else "")
+            + (
+                f"<p>To: <b>{escape(', '.join(to['addresses']))}</b> (not a trusted address)</p>"
+                if to is not None
+                else ""
+            )
             + f'<p class="muted">Assistant: {escape(str(item["helper_id"]))}</p>'
             '<div class="row acts">'
             f'<form method="post" action="{PATH}/waiting/answer">{hidden}'
@@ -2758,12 +2946,19 @@ def render_waiting(
             + "</div>"
             '<details class="help"><summary>What do the buttons do?</summary>'
             '<p class="muted">Yes: your AI assistant does this action once. No: it is blocked.'
-            + (" Always trust this payee: its payments no longer wait because of the payee, "
-               "after 24 hours (you can cancel); this payment still needs Yes or No."
-               if trust else "")
-            + (" Always trust this address: messages to it no longer wait, after 24 hours "
-               "(you can cancel); a message with a card number, ID number, bank account number or warning word still waits; "
-               "this message still needs Yes or No." if trust_to else "")
+            + (
+                " Always trust this payee: its payments no longer wait because of the payee, "
+                "after 24 hours (you can cancel); this payment still needs Yes or No."
+                if trust
+                else ""
+            )
+            + (
+                " Always trust this address: messages to it no longer wait, after 24 hours "
+                "(you can cancel); a message with a card number, ID number, bank account number or warning word still waits; "
+                "this message still needs Yes or No."
+                if trust_to
+                else ""
+            )
             + "</p></details></section>"
         )
     if len(ordered) > WAITING_SHOWN:
@@ -2848,7 +3043,9 @@ def render_websites(csrf, view: dict[str, Any], message=None) -> str:
             for h in hosts
         )
 
-    file_hosts = [h for h in view.get("from_file", []) if h not in {t["host"] for t in view["trusted"]}]
+    file_hosts = [
+        h for h in view.get("from_file", []) if h not in {t["host"] for t in view["trusted"]}
+    ]
     waits = "".join(
         '<section class="card"><div class="row"><span class="word amber">Waiting</span>'
         f'<span class="muted">{escape(_hours_left(i["seconds_left"]))}</span></div>'
@@ -2873,7 +3070,11 @@ def render_websites(csrf, view: dict[str, Any], message=None) -> str:
 
     body = (
         "<h2>Trusted websites</h2>"
-        + (rows(view["trusted"], "remove-trusted", "Remove") if view["trusted"] or not file_hosts else "")
+        + (
+            rows(view["trusted"], "remove-trusted", "Remove")
+            if view["trusted"] or not file_hosts
+            else ""
+        )
         + from_file(file_hosts)
         + "<h3>Add a trusted website</h3>"
         + add("add-trusted", "Website to trust (like shop.example)", "Trust this website")
@@ -2925,8 +3126,15 @@ def render_payees(csrf, view: dict[str, Any], message=None) -> str:
         + "<h3>Add a trusted payee</h3>"
         + f'<form method="post" action="{PATH}/payees/add">{_csrf(csrf)}'
         + _suggest_field("Bank account number or payee id", "account", "text", "off", "payees")
-        + _suggest_field("Supplier name (optional)", "name", "text", "off", "payees", "name",
-                         fid="f_supplier_name")
+        + _suggest_field(
+            "Supplier name (optional)",
+            "name",
+            "text",
+            "off",
+            "payees",
+            "name",
+            fid="f_supplier_name",
+        )
         + '<button class="main" type="submit" data-sg-submit>Trust this payee</button></form>'
         "<h2>Waiting changes</h2>"
         + (waits or '<p class="muted">Nothing is waiting.</p>')
@@ -2986,20 +3194,23 @@ def render_suppliers(csrf, view: dict[str, Any], message=None) -> str:
                 text = "up to " + _sup_money(lim[field], lim["cur"])
             return f'<div><dt>{label}</dt><dd class="val">{escape(text)}</dd></div>'
 
-        note = (
-            f'<p class="sup-note">{escape(i["note"])}</p>' if i.get("note") else ""
-        )
+        note = f'<p class="sup-note">{escape(i["note"])}</p>' if i.get("note") else ""
         pending = ""
         if pend:
             parts = ", ".join(
-                f"{label} {_sup_money(pend[f], pend['cur'])}" if pend[f] is not None
+                f"{label} {_sup_money(pend[f], pend['cur'])}"
+                if pend[f] is not None
                 else f"{label} no limit"
-                for f, label in (("each", "each payment"), ("day", "per day"), ("month", "per month"))
+                for f, label in (
+                    ("each", "each payment"),
+                    ("day", "per day"),
+                    ("month", "per month"),
+                )
                 if f in pend["fields"]
             )
             pending = (
                 '<div class="msg"><b>A higher limit is waiting</b> '
-                f'({escape(parts)}). It starts in {escape(_hours_left(pend["seconds_left"]).removeprefix("active in "))}. '
+                f"({escape(parts)}). It starts in {escape(_hours_left(pend['seconds_left']).removeprefix('active in '))}. "
                 "Until then the old limits apply.</div>"
                 f'<form method="post" action="{PATH}/suppliers/cancel-raise">{_csrf(csrf)}'
                 f'{_hidden("raise_id", pend["raise_id"])}<button class="no" type="submit">'
@@ -3007,6 +3218,7 @@ def render_suppliers(csrf, view: dict[str, Any], message=None) -> str:
             )
         limit_form = ""
         if not damaged:
+
             def box(field: str, label: str, lim=lim) -> str:
                 value = amount_box(lim.get(field)) if lim else ""
                 return _field(label, field, "text", "off", value=value,
@@ -3030,17 +3242,23 @@ def render_suppliers(csrf, view: dict[str, Any], message=None) -> str:
             '<span class="pill ok">Trusted</span></div>'
             f'<p class="muted">{who(i)}</p>{note}'
             '<dl class="sup-grid">'
-            + cell("each", "Each payment") + cell("day", "Per day") + cell("month", "Per month")
+            + cell("each", "Each payment")
+            + cell("day", "Per day")
+            + cell("month", "Per month")
             + f'<div><dt>Paid today</dt><dd class="val">{escape(_sup_totals(i, 0))}</dd></div>'
             f'<div><dt>Paid this month</dt><dd class="val">{escape(_sup_totals(i, 1))}</dd></div>'
             f'<div><dt>Last used</dt><dd class="val">{escape(i.get("last") or "not in the last 90 days")}</dd></div>'
-            "</dl>"
-            + pending
-            + '<details class="help"><summary>Change this supplier</summary>'
+            "</dl>" + pending + '<details class="help"><summary>Change this supplier</summary>'
             f'<form method="post" action="{PATH}/suppliers/details">{_csrf(csrf)}{_hidden("payee_id", pid)}'
             + _field("Name", "name", "text", "off", value=i["name"], fid=f"f_name_{pid}")
-            + _field("Note for yourself (up to 200 characters)", "note", "text", "off",
-                     value=i.get("note", ""), fid=f"f_note_{pid}")  # fmt: skip
+            + _field(
+                "Note for yourself (up to 200 characters)",
+                "note",
+                "text",
+                "off",
+                value=i.get("note", ""),
+                fid=f"f_note_{pid}",
+            )  # fmt: skip
             + '<button class="main" type="submit">Save name and note</button></form>'
             + limit_form
             + post("payees/remove", pid, "Remove this supplier")
@@ -3048,9 +3266,9 @@ def render_suppliers(csrf, view: dict[str, Any], message=None) -> str:
         )
     waits = "".join(
         '<section class="card sup"><div class="row"><b class="grow">'
-        f'{escape(i["name"] or "(no name)")}</b>'
+        f"{escape(i['name'] or '(no name)')}</b>"
         f'<span class="pill wait">Starts in {escape(_hours_left(i["seconds_left"]).removeprefix("active in "))}'
-        f"</span></div><p class=\"muted\">{who(i)}</p>"
+        f'</span></div><p class="muted">{who(i)}</p>'
         + post("payees/cancel", i["payee_id"], "Cancel this change")
         + "</section>"
         for i in view["pending"]
@@ -3069,10 +3287,18 @@ def render_suppliers(csrf, view: dict[str, Any], message=None) -> str:
         + (f"<h2>Starting soon</h2>{waits}" if waits else "")
         + "<h3>Add a supplier</h3>"
         + f'<form method="post" action="{PATH}/payees/add">{_csrf(csrf)}'
-        + _suggest_field("Bank account number or payee id", "account", "text", "off",
-                         "payees")  # fmt: skip
-        + _suggest_field("Supplier name (optional)", "name", "text", "off", "payees", "name",
-                         fid="f_supplier_name")  # fmt: skip
+        + _suggest_field(
+            "Bank account number or payee id", "account", "text", "off", "payees"
+        )  # fmt: skip
+        + _suggest_field(
+            "Supplier name (optional)",
+            "name",
+            "text",
+            "off",
+            "payees",
+            "name",
+            fid="f_supplier_name",
+        )  # fmt: skip
         + '<button class="main" type="submit" data-sg-submit>Trust this supplier</button></form>'
         '<details class="help"><summary>How this works</summary>'
         "<p>Your assistant may be set to pay only people you trust. Then a payment to a "
@@ -3125,8 +3351,13 @@ def render_recipients(csrf, view: dict[str, Any], message=None) -> str:
         (trusted or f'<p class="muted">{_none_yet(view["pending"])}</p>')
         + "<h3>Add a trusted email address</h3>"
         + f'<form method="post" action="{PATH}/recipients/add">{_csrf(csrf)}'
-        + _suggest_field("Email address (one full address, like name@example.com)", "address",
-                         "email", "off", "recipients")  # fmt: skip
+        + _suggest_field(
+            "Email address (one full address, like name@example.com)",
+            "address",
+            "email",
+            "off",
+            "recipients",
+        )  # fmt: skip
         + '<button class="main" type="submit" data-sg-submit>Trust this address</button></form>'
         "<h2>Waiting changes</h2>"
         + (waits or '<p class="muted">Nothing is waiting.</p>')
@@ -3172,10 +3403,9 @@ def render_words(csrf, view: dict[str, Any] | None, message=None) -> str:
             )
         elif item["seconds_left"] is not None:
             left = _hours_left(item["seconds_left"]).removeprefix("active in ")
-            right = (
-                _slide_switch(csrf, "/words/off", "word", word, word, True, waiting=f"Off in {left}")
-                + button("cancel", word, "Cancel")
-            )
+            right = _slide_switch(
+                csrf, "/words/off", "word", word, word, True, waiting=f"Off in {left}"
+            ) + button("cancel", word, "Cancel")
         else:
             right = _slide_switch(csrf, "/words/off", "word", word, word, True)
         rows += (
@@ -3186,14 +3416,19 @@ def render_words(csrf, view: dict[str, Any] | None, message=None) -> str:
         (rows or '<p class="muted">No warning words.</p>')
         + "<h3>Add a word</h3>"
         + f'<form method="post" action="{PATH}/words/add">{_csrf(csrf)}'
-        + _suggest_field("A word or a short phrase (letters, digits, spaces, hyphens)", "word",
-                         "text", "off", "words")  # fmt: skip
+        + _suggest_field(
+            "A word or a short phrase (letters, digits, spaces, hyphens)",
+            "word",
+            "text",
+            "off",
+            "words",
+        )  # fmt: skip
         + '<button class="main" type="submit" data-sg-submit>Add this word</button></form>'
         + f'<p class="muted">{len(view["words"])} of {view["max"]} words.</p>'
         '<details class="help"><summary>How this works</summary>'
         "<p>When something your assistant is about to send holds one of these words, it waits "
         "for your Yes on the Waiting for you page. Capital letters do not matter. Whole words "
-        "only: \"invoice\" catches \"Invoice 12\" and \"invoices\", but not \"invoicer\". "
+        'only: "invoice" catches "Invoice 12" and "invoices", but not "invoicer". '
         "Simple plurals count too (the end -s, -es, or y becoming -ies).</p>"
         "<p>Each word has a switch. Adding a word works at once and it starts On. Switching a "
         "word On works at once. Switching a word Off asks for your PIN and a code (no PIN "
@@ -3255,8 +3490,7 @@ def render_reports(
         + monthly
         + "</section>"
         '<section class="card"><h2>Receipts</h2><p>For one decision, open the '
-        f'<a href="{PATH}/logbook">Logbook</a> and choose "Receipt".</p></section>'
-        + _seal_note(),
+        f'<a href="{PATH}/logbook">Logbook</a> and choose "Receipt".</p></section>' + _seal_note(),
         message,
     )
 
@@ -3285,7 +3519,9 @@ def _connect_example(helper: str, base: str, info: dict[str, Any], token: str | 
     page that shows the key once) and one of its own actions."""
     tools = list(info.get("tools") or [])
     reads = set(info.get("reads") or [])
-    calm = info.get("calm") or [t for t in tools if t not in reads]  # an action that answers "allowed"
+    calm = info.get("calm") or [
+        t for t in tools if t not in reads
+    ]  # an action that answers "allowed"
     tool = calm[0] if calm else tools[0] if tools else "my_action"
     extra = ', "customer_id": "cust-42"' if tool in reads else ""
     py_extra = ', customer_id="cust-42"' if tool in reads else ""
@@ -3331,7 +3567,7 @@ def _connect_example(helper: str, base: str, info: dict[str, Any], token: str | 
         f'<pre class="copy">{escape(request)}</pre>'
         '<p class="muted">The answer: {"allowed": true or false, "state": "allowed", '
         '"blocked" or "waiting", "reason": "...", "approval_id": "..."}</p>'
-        "<h3>Follow the answer</h3><ul class=\"plain\">"
+        '<h3>Follow the answer</h3><ul class="plain">'
         "<li><b>allowed</b>: the program does the action.</li>"
         "<li><b>blocked</b>: it does not. The reason says why.</li>"
         "<li><b>waiting</b>: it tells the customer that a person must say Yes first. After "
@@ -3386,11 +3622,7 @@ def render_connect(csrf: str, helper: str, base: str, info: dict[str, Any]) -> s
         f'<div class="row"><a class="button" href="{PATH}/assistants/'
         f'{quote(helper, safe="")}/connect">Check again</a>'
         f'<a class="button" href="{PATH}/assistants">Back to assistants</a></div></div>'
-        + (
-            '<p class="muted">Its actions: ' + escape(", ".join(tools)) + ".</p>"
-            if tools
-            else ""
-        )
+        + ('<p class="muted">Its actions: ' + escape(", ".join(tools)) + ".</p>" if tools else "")
         + _connect_example(helper, base, info, None),
     )
 
@@ -3410,7 +3642,10 @@ def render_proof_result(csrf, doc: dict[str, Any], who: dict[str, str] | None = 
         f'<form method="post" action="{PATH}/reports/download">{_csrf(csrf)}'
         f"{_hidden('format', fmt)}{_hidden('sealed', sealed)}"
         f'<button type="submit">{label}</button></form>'
-        for fmt, label in (("html", "Download web page (HTML)"), ("json", "Download data file (JSON)"))
+        for fmt, label in (
+            ("html", "Download web page (HTML)"),
+            ("json", "Download data file (JSON)"),
+        )
     )
     chain = doc["chain"]
     verified = (
@@ -3422,17 +3657,18 @@ def render_proof_result(csrf, doc: dict[str, Any], who: dict[str, str] | None = 
     about = f'<p class="muted">{escape(proof.RECEIPT_ABOUT)}</p>' if receipt else ""
     who = who or {}
     if who.get("name") or who.get("company"):  # shown here only; the sealed report is unchanged
-        about += '<p class="muted">Made for: ' + escape(
-            ", ".join(v for v in (who.get("name"), who.get("company")) if v)
-        ) + "</p>"
+        about += (
+            '<p class="muted">Made for: '
+            + escape(", ".join(v for v in (who.get("name"), who.get("company")) if v))
+            + "</p>"
+        )
     return shell(
         "Receipt" if receipt else "Proof report",
         "logbook" if receipt else "reports",
         csrf,
         about + verified + f'<div class="card"><ul class="plain">{lines}</ul>'
         f'<p class="muted">Seal: <code>{escape(doc["seal"])}</code></p>'
-        f'<div class="row">{buttons}</div></div>'
-        + _seal_note(),
+        f'<div class="row">{buttons}</div></div>' + _seal_note(),
     )
 
 
@@ -3441,7 +3677,7 @@ def _alerts_section(csrf: str, devices: list[dict[str, Any]] | None) -> str:
         return ""
     rows = "".join(
         f'<tr><td>{escape(d["label"] or "Device")}</td><td class="muted">'
-        f'{escape(datetime.fromtimestamp(float(d["made"]), timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))}'
+        f"{escape(datetime.fromtimestamp(float(d['made']), timezone.utc).strftime('%Y-%m-%d %H:%M UTC'))}"
         f'</td><td><form method="post" action="{PATH}/alerts/remove">{_csrf(csrf)}'
         f'{_hidden("device", d["id"])}<button class="link" type="submit">Remove</button>'
         "</form></td></tr>"
@@ -3472,7 +3708,7 @@ def render_alerts_on(csrf: str, token: str, public_key: str) -> str:
         '<div class="narrow"><h1>Alerts on this device</h1>'
         '<div class="card"><p>Press the button, then allow alerts when the browser asks. This '
         "works for the next 5 minutes.</p>"
-        "<p class=\"muted\">On an iPhone or iPad: first add Orto to the home screen (Share, Add "
+        '<p class="muted">On an iPhone or iPad: first add Orto to the home screen (Share, Add '
         "to Home Screen), open it from there and turn alerts on in its Settings.</p>"
         '<button class="main" type="button" id="orto-alerts-on" '
         f'data-key="{escape(public_key, quote=True)}" data-token="{escape(token, quote=True)}" '
@@ -3513,7 +3749,10 @@ def _note_text(note: dict[str, Any], who: dict[str, str]) -> str:
 
 
 def render_feedback(
-    csrf: str, notes: list[dict[str, Any]], who: dict[str, str], message=None,
+    csrf: str,
+    notes: list[dict[str, Any]],
+    who: dict[str, str],
+    message=None,
     form: dict[str, str] | None = None,
 ) -> str:
     form = form or {}
@@ -3559,9 +3798,9 @@ def render_feedback(
         cards.append(
             f'<section class="card"><h3>{escape(n["title"])}</h3>'
             f'<p class="muted">{escape(made)} - {"Done" if done else "Open"}</p>'
-            f'<p><b>What I did:</b> {escape(n["did"])}</p>'
-            f'<p><b>What I expected:</b> {escape(n["expected"])}</p>'
-            f'<p><b>What happened:</b> {escape(n["happened"])}</p>'
+            f"<p><b>What I did:</b> {escape(n['did'])}</p>"
+            f"<p><b>What I expected:</b> {escape(n['expected'])}</p>"
+            f"<p><b>What happened:</b> {escape(n['happened'])}</p>"
             f'<div class="row">{buttons}'
             f'<form method="post" action="{PATH}/feedback/delete">{_csrf(csrf)}'
             f'{_hidden("note_id", n["id"])}<button class="no" type="submit">Delete</button></form>'
@@ -3713,7 +3952,9 @@ def map_model(
              "waiting": any(r["waiting"] for r in rows),
              "notes": len(notes) if key == "notes" else len(by_node.get(key, []))}
         )  # fmt: skip
-    nodes = {"root", *(b["node"] for b in branches)} | {r["node"] for b in branches for r in b["leaves"]}
+    nodes = {"root", *(b["node"] for b in branches)} | {
+        r["node"] for b in branches for r in b["leaves"]
+    }
     return {
         "branches": branches, "counts": counts, "waiting": waiting, "labels": labels,
         "total": sum(counts.values()), "any_waiting": bool(waiting),
@@ -3734,7 +3975,7 @@ def _change_card(csrf: str, helper: str, item: dict[str, Any]) -> str:
         extra = f" It starts {_utc(item['active_at'])} unless you cancel it."
         cancel = (
             f'<form method="post" action="{PATH}/waiting/cancel-raise">{_csrf(csrf)}'
-            f'{_hidden("raise_id", item["id"])}{_hidden("back", "changes:" + helper)}'
+            f"{_hidden('raise_id', item['id'])}{_hidden('back', 'changes:' + helper)}"
             '<button class="no" type="submit">Cancel this change</button></form>'
         )
     elif status == "active":
@@ -3749,7 +3990,7 @@ def _change_card(csrf: str, helper: str, item: dict[str, Any]) -> str:
     return (
         f'<section class="card change"><p><b>{escape(item["label"])}</b> '
         f'<span class="muted">{escape(_utc(item["requested"]))}</span></p>'
-        f'<p>{escape(item.get("line") or item["old_text"] + " → " + item["new_text"])}</p>'
+        f"<p>{escape(item.get('line') or item['old_text'] + ' → ' + item['new_text'])}</p>"
         f'<p><span class="word {way[0]}">{escape(way[1])}</span> · {state}'
         f"{escape(extra)}</p>{cancel}</section>"
     )
@@ -3761,14 +4002,18 @@ def _note_forms(csrf: str, base: str, node: str, note: dict[str, Any] | None) ->
     fid = f"note-{action}-" + re.sub(r"[^a-z0-9]", "-", node.lower())
     return (
         f'<form method="post" action="{escape(base)}/notes">{_csrf(csrf)}'
-        f'{_hidden("action", action)}{_hidden("node", node)}'
+        f"{_hidden('action', action)}{_hidden('node', node)}"
         + (_hidden("note_id", note["id"]) if note else "")
         + f'<label for="{fid}">{"Change your note" if note else "Add a note"} '
         f"(at most {NOTE_MAX} characters)</label>"
         f'<textarea class="notebox" id="{fid}" name="text" maxlength="{NOTE_MAX}" '
-        f'required>{escape(note["text"]) if note else ""}</textarea>'
+        f"required>{escape(note['text']) if note else ''}</textarea>"
         f'<button class="main" type="submit">{"Save note" if note else "Add note"}</button>'
-        + (f' <a class="button" href="{escape(base)}?node={quote(node, safe="")}#detail">Cancel</a>' if note else "")
+        + (
+            f' <a class="button" href="{escape(base)}?node={quote(node, safe="")}#detail">Cancel</a>'
+            if note
+            else ""
+        )
         + "</form>"
     )
 
@@ -3833,7 +4078,9 @@ def _changes_map_body(
         elif this == "notes":
             shown = []
         else:
-            shown = [h for h in history if h["part"] != START_PART and map_branch_of(h["part"]) == this]
+            shown = [
+                h for h in history if h["part"] != START_PART and map_branch_of(h["part"]) == this
+            ]
         mark = ' id="detail"' if selected else ""
         out = [f'<div class="cm-detail"{mark}>']
         if this.startswith("p:"):
@@ -3854,21 +4101,24 @@ def _changes_map_body(
             for note in here:
                 on = (
                     f' <span class="muted">on {escape(map_node_label(note["node"], labels))}</span>'
-                    if this == "notes" else ""
+                    if this == "notes"
+                    else ""
                 )
                 if edit == note["id"]:
-                    out.append(f'<div class="note" id="n-{escape(note["id"])}">'
-                               f"{_note_forms(csrf, base, this, note)}</div>")
+                    out.append(
+                        f'<div class="note" id="n-{escape(note["id"])}">'
+                        f"{_note_forms(csrf, base, this, note)}</div>"
+                    )
                     continue
                 out.append(
                     f'<div class="note" id="n-{escape(note["id"])}"><p class="notetext">'
                     f'{escape(note["text"])}</p><p class="muted">{escape(_utc(note["made"]))}{on}</p>'
                     f'<div class="row"><a class="button" href="{escape(base)}?node='
-                    f'{quote(this, safe="")}&amp;edit={quote(note["id"], safe="")}#n-'
+                    f"{quote(this, safe='')}&amp;edit={quote(note['id'], safe='')}#n-"
                     f'{escape(note["id"])}">Edit</a>'
                     f'<form method="post" action="{escape(base)}/notes">{_csrf(csrf)}'
-                    f'{_hidden("action", "delete")}{_hidden("node", this)}'
-                    f'{_hidden("note_id", note["id"])}'
+                    f"{_hidden('action', 'delete')}{_hidden('node', this)}"
+                    f"{_hidden('note_id', note['id'])}"
                     '<button class="no" type="submit">Delete</button></form></div></div>'
                 )
             if this != "notes":
@@ -3884,12 +4134,16 @@ def _changes_map_body(
         opened = node == key or (node in leaf_nodes and key != "notes")
         lines = ""
         if key != "notes" and branch["leaves"]:
-            lines = '<ul class="cm-lines">' + "".join(
-                f'<li><a class="{"sel" if leaf["node"] == node else ""}" '
-                f'href="{link(leaf["node"])}">{escape(leaf["label"])}'
-                f'{_badges(leaf["count"], leaf["waiting"], leaf["notes"])}</a></li>'
-                for leaf in branch["leaves"]
-            ) + "</ul>"
+            lines = (
+                '<ul class="cm-lines">'
+                + "".join(
+                    f'<li><a class="{"sel" if leaf["node"] == node else ""}" '
+                    f'href="{link(leaf["node"])}">{escape(leaf["label"])}'
+                    f"{_badges(leaf['count'], leaf['waiting'], leaf['notes'])}</a></li>"
+                    for leaf in branch["leaves"]
+                )
+                + "</ul>"
+            )
             if node in leaf_nodes:
                 lines += f'<p><a href="{link(key)}">Show the whole part</a></p>'
         here = node if node in leaf_nodes else key
@@ -3898,7 +4152,7 @@ def _changes_map_body(
             f'{" wait" if branch["waiting"] else ""}"{" open" if opened else ""}>'
             f'<summary><span class="cm-name">{escape(branch["label"])}</span>'
             f'<span class="cm-idx">Part {number:02d}</span>'
-            f'{_badges(branch["count"], branch["waiting"], branch["notes"], True)}</summary>'
+            f"{_badges(branch['count'], branch['waiting'], branch['notes'], True)}</summary>"
             f'<div class="cm-body">{lines}{detail(here, opened and node == here)}</div></details>'
         )
 
@@ -3926,8 +4180,7 @@ def render_changes_map(
     notes_on: bool = True,
 ) -> str:  # fmt: skip
     body = _changes_map_body(csrf, helper, in_force, history, notes, node, edit, message, notes_on)
-    return shell(f"Changes map: {helper}", "changes", csrf,
-                 _back_to_assistants() + body, message)
+    return shell(f"Changes map: {helper}", "changes", csrf, _back_to_assistants() + body, message)
 
 
 def _changes_choose_body(helpers: list[str]) -> str:
@@ -4034,9 +4287,7 @@ def register_dashboard_routes(
         guards = list(helper_guards.values())
         if switched is not None:  # assistants switched on here (their guards built so far)
             guards += switched.guards()
-        for store in [limits] + [
-            g._card_rules.limits for g in guards if g._card_rules is not None
-        ]:
+        for store in [limits] + [g._card_rules.limits for g in guards if g._card_rules is not None]:
             if store is not None and id(store) not in seen:
                 seen.add(id(store))
                 stores.append(store)
@@ -4232,7 +4483,9 @@ def register_dashboard_routes(
         if getattr(request.state, "too_big", False):
             text = "That text is too big, so nothing was changed. Please make it shorter and try again."
             return html(plain_page("Too big", "", ("bad", text)), 413)
-        text = "Your login ended, so nothing was changed. Log in again and you come back to this page."
+        text = (
+            "Your login ended, so nothing was changed. Log in again and you come back to this page."
+        )
         response = html(login_html(("bad", text)), 403)
         came_from = urlsplit(request.headers.get("referer") or "").path
         target = safe_back(came_from)
@@ -4449,11 +4702,19 @@ def register_dashboard_routes(
                 notes_on=data["notes_on"],
             )  # fmt: skip
         else:
-            map_html = '<h2 ' + _tt("map") + '>Rules and changes</h2>' + _changes_choose_body(helpers)
+            map_html = (
+                "<h2 " + _tt("map") + ">Rules and changes</h2>" + _changes_choose_body(helpers)
+            )
         response = html(
             render_overview(
-                csrf, counts, pending_now, map_html, DONE.get(done), report_warning(),
-                await asyncio.to_thread(accounts.has_pin), welcome,
+                csrf,
+                counts,
+                pending_now,
+                map_html,
+                DONE.get(done),
+                report_warning(),
+                await asyncio.to_thread(accounts.has_pin),
+                welcome,
             )  # fmt: skip
         )
         response.background = BackgroundTask(run_monthly)
@@ -4515,7 +4776,9 @@ def register_dashboard_routes(
         new_pin = keep and not await asyncio.to_thread(accounts.has_pin)
         return html(
             render_second(
-                accounts.csrf(sid), email_ready=mailer.configured, remember=keep,
+                accounts.csrf(sid),
+                email_ready=mailer.configured,
+                remember=keep,
                 new_pin=new_pin,
             )  # fmt: skip
         )
@@ -4551,7 +4814,9 @@ def register_dashboard_routes(
                 return clear_login(
                     html(login_html(("bad", "Too many wrong codes. Please log in again.")), 401)
                 )
-            text = "That code did not work. Each code works once. Wait for the next code (up to 30 s)."
+            text = (
+                "That code did not work. Each code works once. Wait for the next code (up to 30 s)."
+            )
             return html(
                 render_second(accounts.csrf(sid), ("bad", text), mailer.configured, keep,
                               new_pin), 401,
@@ -4843,7 +5108,8 @@ def register_dashboard_routes(
         )
         if failed:
             text += (
-                " Warning: the waiting changes for " + ", ".join(dict.fromkeys(failed))
+                " Warning: the waiting changes for "
+                + ", ".join(dict.fromkeys(failed))
                 + " could not be kept (that file is damaged); check them after you log in."
             )
         return clear_remember(clear_login(html(login_html(("ok", text)))), request)
@@ -4933,9 +5199,7 @@ def register_dashboard_routes(
             # review finding 8: a card edited on the server may allow more than its
             # ready-made set; every such line is shown in red before the PIN is asked
             title, wider = await asyncio.to_thread(templates.closest_widening, card)
-            warnings = [
-                f"Looser than the ready-made rules '{title}': {line}" for line in wider
-            ]
+            warnings = [f"Looser than the ready-made rules '{title}': {line}" for line in wider]
             return html(
                 render_confirm(
                     form["csrf"],
@@ -5027,9 +5291,7 @@ def register_dashboard_routes(
                 templates.check, key, text, set(helper_guards), None, replies == "any"
             )
         except JobCardError as exc:
-            return html(
-                render_add_edit(form["csrf"], key, text, ("bad", str(exc)), **choices), 400
-            )
+            return html(render_add_edit(form["csrf"], key, text, ("bad", str(exc)), **choices), 400)
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         token = accounts.ask(
             sid, "add_assistant",
@@ -5161,7 +5423,13 @@ def register_dashboard_routes(
             ][:10]  # fmt: skip
         return html(
             render_money(
-                csrf, helper, guard.job_card, in_force, currency, pending, recent,
+                csrf,
+                helper,
+                guard.job_card,
+                in_force,
+                currency,
+                pending,
+                recent,
                 saved_message(helper, pending) if done == "saved" else DONE.get(done),
             )  # fmt: skip
         )
@@ -5276,7 +5544,7 @@ def register_dashboard_routes(
         if helper in helper_guards:  # listed in the config: its key is set there
             guard, info = helper_guards[helper], {"status": "config", "has_token": True}
         else:
-            state = (switched.store.overview().get(helper) if switched is not None else None)
+            state = switched.store.overview().get(helper) if switched is not None else None
             if state is None:
                 return None
             info = {"status": state.get("status"), "has_token": bool(state.get("has_token"))}
@@ -5284,7 +5552,9 @@ def register_dashboard_routes(
         card = guard.job_card if guard is not None else None
         if card is not None:
             busy = card.needs_person | card.reply_tools | card.text_tools | set(card.customer_reads)
-            calm = [t for t, kind in sorted(card.tools.items()) if kind == "plain" and t not in busy]
+            calm = [
+                t for t, kind in sorted(card.tools.items()) if kind == "plain" and t not in busy
+            ]
             info.update(tools=sorted(card.tools), reads=list(card.customer_reads),
                         contact=card.only_customer, calm=calm)  # fmt: skip
         info["last"] = audit.last_seen(helper) if audit is not None else None
@@ -5345,8 +5615,7 @@ def register_dashboard_routes(
             question = (
                 f"Let every refund of '{helper}' wait for your Yes?"
                 if want
-                else f"Let small refunds of '{helper}' go automatically within the AI-alone "
-                "limits?"
+                else f"Let small refunds of '{helper}' go automatically within the AI-alone limits?"
             )
         items = (
             ["This is looser. For an assistant that is on it starts after 24 hours; you can "
@@ -5357,8 +5626,14 @@ def register_dashboard_routes(
         asks = ask_kwargs("pin_code") if looser else {}
         return html(
             render_confirm(
-                form["csrf"], token, question, items, "Yes, change it",
-                "main" if want else "no", back=back, **asks,
+                form["csrf"],
+                token,
+                question,
+                items,
+                "Yes, change it",
+                "main" if want else "no",
+                back=back,
+                **asks,
             )  # fmt: skip
         )
 
@@ -5394,9 +5669,15 @@ def register_dashboard_routes(
         offer = alerts is not None and not await asyncio.to_thread(alerts.store.devices)
         return html(
             render_waiting(
-                csrf, items, raises,
+                csrf,
+                items,
+                raises,
                 ("bad", too_late[0][1]) if done == "late" and too_late else DONE.get(done),
-                held, danger, payees, offer, recipients,
+                held,
+                danger,
+                payees,
+                offer,
+                recipients,
             )  # fmt: skip
         )
 
@@ -5447,7 +5728,13 @@ def register_dashboard_routes(
         asks = ask_kwargs("pin") if answer == "yes" else {}  # "No, block": stricter, no PIN
         return html(
             render_confirm(
-                form["csrf"], token, question, [effect], button, kind, back=PATH + "/waiting",
+                form["csrf"],
+                token,
+                question,
+                [effect],
+                button,
+                kind,
+                back=PATH + "/waiting",
                 **asks,
             )  # fmt: skip
         )
@@ -5509,7 +5796,9 @@ def register_dashboard_routes(
             notes = await asyncio.to_thread(store.notes)
             who = await asyncio.to_thread(store.who)
         except ValueError:  # changed outside Orto while running: say so, never a bare 500
-            return html(plain_page("Please check the profile file", "", ("bad", PROFILE_DAMAGED)), 500)
+            return html(
+                plain_page("Please check the profile file", "", ("bad", PROFILE_DAMAGED)), 500
+            )
         return html(render_feedback(csrf, notes, who, message, form), code)
 
     @app.get(PATH + "/feedback", include_in_schema=False)
@@ -5531,11 +5820,16 @@ def register_dashboard_routes(
             return go(PATH, "fb_off")
         try:
             await asyncio.to_thread(
-                store.add_note, form.get("title"), form.get("did"), form.get("expected"),
+                store.add_note,
+                form.get("title"),
+                form.get("did"),
+                form.get("expected"),
                 form.get("happened"),
             )
         except profile_store.ProfileError as exc:
-            return await feedback_view(form["csrf"], ("bad", f"{exc} Nothing was saved."), form, 400)
+            return await feedback_view(
+                form["csrf"], ("bad", f"{exc} Nothing was saved."), form, 400
+            )
         return go(PATH + "/feedback", "fb_saved")
 
     @app.post(PATH + "/feedback/done", include_in_schema=False)
@@ -5564,9 +5858,13 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "feedback_delete", note_id)
         return html(
             render_confirm(
-                form["csrf"], token, "Delete this note?",
+                form["csrf"],
+                token,
+                "Delete this note?",
                 ["It is deleted from this computer and cannot be brought back."],
-                "Yes, delete it", "no", back=PATH + "/feedback",
+                "Yes, delete it",
+                "no",
+                back=PATH + "/feedback",
             )  # fmt: skip
         )
 
@@ -5583,7 +5881,9 @@ def register_dashboard_routes(
         except profile_store.ProfileError:
             return go(PATH + "/settings", "about_bad")
         except ValueError:
-            return html(plain_page("Please check the profile file", "", ("bad", PROFILE_DAMAGED)), 500)
+            return html(
+                plain_page("Please check the profile file", "", ("bad", PROFILE_DAMAGED)), 500
+            )
         return go(PATH + "/settings", "about_saved")
 
     # ---- Changes map and the owner's notes ----
@@ -5700,8 +6000,15 @@ def register_dashboard_routes(
         message = ("bad", data["problem"]) if data["problem"] else DONE.get(done)
         return html(
             render_changes_map(
-                csrf, helper, data["in_force"], data["history"], data["notes"], node[:300],
-                edit[:60], message, data["notes_on"],
+                csrf,
+                helper,
+                data["in_force"],
+                data["history"],
+                data["notes"],
+                node[:300],
+                edit[:60],
+                message,
+                data["notes_on"],
             )  # fmt: skip
         )
 
@@ -5825,11 +6132,18 @@ def register_dashboard_routes(
             token = accounts.ask(sid, "link_once", aid)
             return html(
                 render_confirm(
-                    form["csrf"], token, f"Allow this link once: {readable_summary(item['summary'])}?",
-                    [f"Website: {name}.",
-                     "Only this one message goes ahead. The website stays untrusted, and the "
-                     "next link to it waits for your Yes again."],
-                    "Yes, allow this once", "yes", back=PATH + "/waiting", **ask_kwargs("pin"),
+                    form["csrf"],
+                    token,
+                    f"Allow this link once: {readable_summary(item['summary'])}?",
+                    [
+                        f"Website: {name}.",
+                        "Only this one message goes ahead. The website stays untrusted, and the "
+                        "next link to it waits for your Yes again.",
+                    ],
+                    "Yes, allow this once",
+                    "yes",
+                    back=PATH + "/waiting",
+                    **ask_kwargs("pin"),
                 )  # fmt: skip
             )
         shows = [f"Website: {name}."]
@@ -5840,8 +6154,14 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "link_trust", target)
         return html(
             render_confirm(
-                form["csrf"], token, f"Always trust {name}?", shows,
-                "Yes, always trust it", "yes", back=PATH + "/waiting", **ask_kwargs("pin_code"),
+                form["csrf"],
+                token,
+                f"Always trust {name}?",
+                shows,
+                "Yes, always trust it",
+                "yes",
+                back=PATH + "/waiting",
+                **ask_kwargs("pin_code"),
             )  # fmt: skip
         )
 
@@ -5860,7 +6180,8 @@ def register_dashboard_routes(
             return await websites_reply(form["csrf"], None)
         if action == "site_trust" and (
             host in [t["host"] for t in view["trusted"]]
-            or host in [p["host"] for p in view.get("pending", []) if p["kind"] in ("trust", "move")]
+            or host
+            in [p["host"] for p in view.get("pending", []) if p["kind"] in ("trust", "move")]
         ):  # active or waiting: remove it first
             return await websites_reply(form["csrf"], ("bad", USED_TEXT), 400)
         shows = [effect]
@@ -5871,8 +6192,13 @@ def register_dashboard_routes(
         token = accounts.ask(sid, action, json.dumps(data))
         return html(
             render_confirm(
-                form["csrf"], token, f"{what} {host}?", shows,
-                "Yes, do it", "yes" if loosen else "no", back=PATH + "/websites",
+                form["csrf"],
+                token,
+                f"{what} {host}?",
+                shows,
+                "Yes, do it",
+                "yes" if loosen else "no",
+                back=PATH + "/websites",
                 **(ask_kwargs("pin_code") if loosen else {}),
             )  # fmt: skip
         )
@@ -5918,10 +6244,13 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "site_cancel", found[0]["change_id"])
         return html(
             render_confirm(
-                form["csrf"], token,
+                form["csrf"],
+                token,
                 f"Cancel this waiting change for {found[0]['host']}? ({found[0]['what']})",
                 ["Nothing changes: the lists stay as they are."],
-                "Yes, cancel it", "no", back=PATH + "/websites",
+                "Yes, cancel it",
+                "no",
+                back=PATH + "/websites",
             )  # fmt: skip
         )
 
@@ -5984,7 +6313,9 @@ def register_dashboard_routes(
                     item["totals"] = totals_store.key_totals(key)
                     item["last"] = totals_store.last_day(key)
                 except Exception as exc:  # noqa: BLE001 (the page shows no totals)
-                    LOGGER.error("Dashboard: supplier totals not read", error_type=type(exc).__name__)
+                    LOGGER.error(
+                        "Dashboard: supplier totals not read", error_type=type(exc).__name__
+                    )
         view["limits_damaged"] = damaged
         return view
 
@@ -6083,8 +6414,14 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "payee_add", sealed)
         return html(
             render_confirm(
-                form["csrf"], token, f"Trust the payee {shown['account']}?", items,
-                "Yes, trust this payee", "yes", back=sup_back(), **ask_kwargs("pin_code"),
+                form["csrf"],
+                token,
+                f"Trust the payee {shown['account']}?",
+                items,
+                "Yes, trust this payee",
+                "yes",
+                back=sup_back(),
+                **ask_kwargs("pin_code"),
             )  # fmt: skip
         )
 
@@ -6101,18 +6438,21 @@ def register_dashboard_routes(
         name = ", ".join(item["account"]) + (f" ({item['name']})" if item["name"] else "")
         token = accounts.ask(sid, action, item["payee_id"])
         if action == "payee_remove":
-            question, effect = f"Remove the payee {name}?", (
-                "Payments to it wait for your Yes again, at once."
+            question, effect = (
+                f"Remove the payee {name}?",
+                ("Payments to it wait for your Yes again, at once."),
             )
             button = "Yes, remove it"
         else:
-            question, effect = f"Cancel trusting the payee {name}?", (
-                "Nothing changes: payments to it keep waiting for your Yes."
+            question, effect = (
+                f"Cancel trusting the payee {name}?",
+                ("Nothing changes: payments to it keep waiting for your Yes."),
             )
             button = "Yes, cancel it"
         return html(
-            render_confirm(form["csrf"], token, question, [effect], button, "no",
-                           back=sup_back())  # fmt: skip
+            render_confirm(
+                form["csrf"], token, question, [effect], button, "no", back=sup_back()
+            )  # fmt: skip
         )
 
     @app.post(PATH + "/payees/remove", include_in_schema=False)
@@ -6153,7 +6493,8 @@ def register_dashboard_routes(
         if len(name) > 120 or len(note) > 200 or not (name + note).isprintable():
             return await suppliers_reply(
                 form["csrf"],
-                ("bad", "The name can have at most 120 characters and the note at most 200."), 400,
+                ("bad", "The name can have at most 120 characters and the note at most 200."),
+                400,
             )
         if name == item["name"] and note == item.get("note", ""):
             return go(PATH + "/suppliers", "nothing")
@@ -6163,8 +6504,14 @@ def register_dashboard_routes(
                  f"Name: {name or '(none)'}.", f"Note: {note or '(none)'}."]  # fmt: skip
         return html(
             render_confirm(
-                form["csrf"], token, "Save the name and the note of this supplier?", lines,
-                "Yes, save", "yes", back=PATH + "/suppliers", **ask_kwargs("lower"),
+                form["csrf"],
+                token,
+                "Save the name and the note of this supplier?",
+                lines,
+                "Yes, save",
+                "yes",
+                back=PATH + "/suppliers",
+                **ask_kwargs("lower"),
             )  # fmt: skip
         )
 
@@ -6184,7 +6531,11 @@ def register_dashboard_routes(
         if not _CURRENCY.fullmatch(currency) or "bad" in values.values():
             return go(PATH + "/suppliers", "badamount")
         kind = await asyncio.to_thread(
-            limits_store.classify, item["payee_id"], currency, values["each"], values["day"],
+            limits_store.classify,
+            item["payee_id"],
+            currency,
+            values["each"],
+            values["day"],
             values["month"],
         )
         if kind == "same":
@@ -6198,16 +6549,22 @@ def register_dashboard_routes(
                 lines.append(f"{label}: {was} -> {now}")
         lower = kind == "lower"
         lines.append(
-            "The lower limits apply now." if lower else
-            "This starts after 24 hours. Until then the old limits apply. You can cancel until then."
+            "The lower limits apply now."
+            if lower
+            else "This starts after 24 hours. Until then the old limits apply. You can cancel until then."
         )
         target = json.dumps({"id": item["payee_id"], "cur": currency, "lower": lower, **values},
                             sort_keys=True)  # fmt: skip
         token = accounts.ask(sid, "supplier_limits", target)
         return html(
             render_confirm(
-                form["csrf"], token, "Save the limits of this supplier?", lines,
-                "Yes, save these limits", "yes", back=PATH + "/suppliers",
+                form["csrf"],
+                token,
+                "Save the limits of this supplier?",
+                lines,
+                "Yes, save these limits",
+                "yes",
+                back=PATH + "/suppliers",
                 **ask_kwargs("lower" if lower else "pin_code"),
             )  # fmt: skip
         )
@@ -6230,8 +6587,12 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "supplier_cancel", rid)
         return html(
             render_confirm(
-                form["csrf"], token, "Cancel the higher limits of this supplier?",
-                ["Nothing changes: the old limits stay."], "Yes, cancel them", "no",
+                form["csrf"],
+                token,
+                "Cancel the higher limits of this supplier?",
+                ["Nothing changes: the old limits stay."],
+                "Yes, cancel them",
+                "no",
                 back=PATH + "/suppliers",
             )  # fmt: skip
         )
@@ -6257,7 +6618,9 @@ def register_dashboard_routes(
 
     def suggest_json(items: list, code: int = 200) -> Response:
         return Response(
-            json.dumps({"items": items}), status_code=code, media_type="application/json",
+            json.dumps({"items": items}),
+            status_code=code,
+            media_type="application/json",
             headers=HEADERS,
         )
 
@@ -6278,7 +6641,11 @@ def register_dashboard_routes(
         if len(suggest_times) > 1000:
             suggest_times.clear()
         typed = " ".join(q.split())
-        if kind not in SUGGEST_KINDS or not 1 <= len(typed) <= SUGGEST_MAX_Q or part not in ("", "name"):
+        if (
+            kind not in SUGGEST_KINDS
+            or not 1 <= len(typed) <= SUGGEST_MAX_Q
+            or part not in ("", "name")
+        ):
             return suggest_json([], 400)
         store = {"words": words_of, "recipients": recipients_of, "websites": sites_of,
                  "payees": payees_of}[kind]()  # fmt: skip
@@ -6315,8 +6682,14 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "payee_trust", aid)
         return html(
             render_confirm(
-                form["csrf"], token, f"Always trust the payee {shown}?", items_shown,
-                "Yes, always trust it", "yes", back=PATH + "/waiting", **ask_kwargs("pin_code"),
+                form["csrf"],
+                token,
+                f"Always trust the payee {shown}?",
+                items_shown,
+                "Yes, always trust it",
+                "yes",
+                back=PATH + "/waiting",
+                **ask_kwargs("pin_code"),
             )  # fmt: skip
         )
 
@@ -6390,8 +6763,13 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "recipient_add", sealed)
         return html(
             render_confirm(
-                form["csrf"], token, f"Trust the address {shown}?", items,
-                "Yes, trust this address", "yes", back=PATH + "/recipients",
+                form["csrf"],
+                token,
+                f"Trust the address {shown}?",
+                items,
+                "Yes, trust this address",
+                "yes",
+                back=PATH + "/recipients",
                 **ask_kwargs("pin_code"),
             )  # fmt: skip
         )
@@ -6415,18 +6793,21 @@ def register_dashboard_routes(
         item = found[0]
         token = accounts.ask(sid, action, item["recipient_id"])
         if action == "recipient_remove":
-            question, effect = f"Remove the address {item['address']}?", (
-                "Messages to it wait for your Yes again, at once."
+            question, effect = (
+                f"Remove the address {item['address']}?",
+                ("Messages to it wait for your Yes again, at once."),
             )
             button = "Yes, remove it"
         else:
-            question, effect = f"Cancel trusting the address {item['address']}?", (
-                "Nothing changes: messages to it keep waiting for your Yes."
+            question, effect = (
+                f"Cancel trusting the address {item['address']}?",
+                ("Nothing changes: messages to it keep waiting for your Yes."),
             )
             button = "Yes, cancel it"
         return html(
-            render_confirm(form["csrf"], token, question, [effect], button, "no",
-                           back=PATH + "/recipients")  # fmt: skip
+            render_confirm(
+                form["csrf"], token, question, [effect], button, "no", back=PATH + "/recipients"
+            )  # fmt: skip
         )
 
     @app.post(PATH + "/recipients/remove", include_in_schema=False)
@@ -6500,8 +6881,14 @@ def register_dashboard_routes(
         ]
         return html(
             render_confirm(
-                form["csrf"], token, f"Switch off the warning word \"{found[0]['word']}\"?", items,
-                "Yes, switch it off", "no", back=PATH + "/words", **ask_kwargs("pin_code"),
+                form["csrf"],
+                token,
+                f'Switch off the warning word "{found[0]["word"]}"?',
+                items,
+                "Yes, switch it off",
+                "no",
+                back=PATH + "/words",
+                **ask_kwargs("pin_code"),
             )  # fmt: skip
         )
 
@@ -6515,8 +6902,9 @@ def register_dashboard_routes(
         try:
             if store is None:
                 raise WordError("none")
-            await asyncio.to_thread(getattr(store, "turn_on" if what == "on" else "delete"),
-                                    form.get("word"))
+            await asyncio.to_thread(
+                getattr(store, "turn_on" if what == "on" else "delete"), form.get("word")
+            )
         except (WordError, ValueError):
             return go(PATH + "/words", "word_nothing")
         return go(PATH + "/words", "word_on" if what == "on" else "word_deleted")
@@ -6603,8 +6991,14 @@ def register_dashboard_routes(
                     ]
                 return html(
                     render_confirm(
-                        form["csrf"], token, f"Switch off {found[0]['title']}?",
-                        items, "Yes, switch it off", "no", back=back, **ask_kwargs("pin_code"),
+                        form["csrf"],
+                        token,
+                        f"Switch off {found[0]['title']}?",
+                        items,
+                        "Yes, switch it off",
+                        "no",
+                        back=back,
+                        **ask_kwargs("pin_code"),
                     )  # fmt: skip
                 )
             if what == "on":  # stricter: at once
@@ -6649,8 +7043,14 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "recipient_trust", aid)
         return html(
             render_confirm(
-                form["csrf"], token, f"Always trust the address {shown}?", items_shown,
-                "Yes, always trust it", "yes", back=PATH + "/waiting", **ask_kwargs("pin_code"),
+                form["csrf"],
+                token,
+                f"Always trust the address {shown}?",
+                items_shown,
+                "Yes, always trust it",
+                "yes",
+                back=PATH + "/waiting",
+                **ask_kwargs("pin_code"),
             )  # fmt: skip
         )
 
@@ -6775,7 +7175,10 @@ def register_dashboard_routes(
             return go(PATH)
         return html(
             render_settings(
-                csrf, accounts.email() or "", accounts.backup_codes_left(), DONE.get(done),
+                csrf,
+                accounts.email() or "",
+                accounts.backup_codes_left(),
+                DONE.get(done),
                 await asyncio.to_thread(alerts.store.devices) if alerts is not None else None,
                 await who_of(),
             )  # fmt: skip
@@ -6795,17 +7198,21 @@ def register_dashboard_routes(
         if sid is None:
             return again(request)
         pub = form.get("device", "")
-        found = [
-            d for d in await asyncio.to_thread(accounts.remembered_devices) if d["pub"] == pub
-        ]
+        found = [d for d in await asyncio.to_thread(accounts.remembered_devices) if d["pub"] == pub]
         if not found:
             return go(PATH + "/settings/pin", "gone")
         token = accounts.ask(sid, "device_remove", pub)
         question = f"Stop remembering this device: {found[0]['label']}?"
         return html(
-            render_confirm(form["csrf"], token, question,
-                           ["It needs your password and a code to log in again."],
-                           "Yes, forget it", "no", back=PATH + "/settings/pin")  # fmt: skip
+            render_confirm(
+                form["csrf"],
+                token,
+                question,
+                ["It needs your password and a code to log in again."],
+                "Yes, forget it",
+                "no",
+                back=PATH + "/settings/pin",
+            )  # fmt: skip
         )
 
     SETTINGS = {
@@ -6871,8 +7278,9 @@ def register_dashboard_routes(
         token = accounts.ask(sid, "alerts_remove", device)
         question = f"Stop alerts on this device: {found[0]['label'] or 'Device'}?"
         return html(
-            render_confirm(form["csrf"], token, question, [], "Yes, stop alerts", "no",
-                           back=PATH + "/settings")  # fmt: skip
+            render_confirm(
+                form["csrf"], token, question, [], "Yes, stop alerts", "no", back=PATH + "/settings"
+            )  # fmt: skip
         )
 
     @app.post(PATH + "/alerts/add", include_in_schema=False)
@@ -6888,7 +7296,9 @@ def register_dashboard_routes(
             return text("Please log in again and start from Settings.", 403)
         found = await asyncio.to_thread(accounts.take, sid, form.get("confirm"))
         if found != ("alerts_add", ""):
-            return text("This page has expired. Start again from Settings. Nothing was changed.", 400)
+            return text(
+                "This page has expired. Start again from Settings. Nothing was changed.", 400
+            )
         label = web_app.device_label(request.headers.get("user-agent"))
         try:
             device = await asyncio.to_thread(
@@ -6932,10 +7342,21 @@ def register_dashboard_routes(
             return go(PATH, "gone")
         action, target = found
         bucket = accounts.login_bucket(sid)  # only this login's own wrong tries count
-        asks_password = action in (
-            "link_trust", "site_trust", "site_unblock", "payee_add", "payee_trust",
-            "recipient_add", "recipient_trust", "check_off", "word_remove",
-        ) + SUPPLIER_ACTIONS
+        asks_password = (
+            action
+            in (
+                "link_trust",
+                "site_trust",
+                "site_unblock",
+                "payee_add",
+                "payee_trust",
+                "recipient_add",
+                "recipient_trust",
+                "check_off",
+                "word_remove",
+            )
+            + SUPPLIER_ACTIONS
+        )
         if action in ("switch_on", "switch_token"):
             if not await asyncio.to_thread(accounts.try_start, bucket):
                 return go(PATH + "/assistants", "wait")
@@ -6943,14 +7364,19 @@ def register_dashboard_routes(
             if not await asyncio.to_thread(accounts.try_start, bucket):
                 helper = json.loads(target)["helper"]
                 return go(f"{PATH}/assistants/{quote(helper, safe='')}/settings", "wait")
-        elif action == "limits" or asks_password or action in ("approve", "link_once") or (
-            action == "settings" and target != "logout-others"
+        elif (
+            action == "limits"
+            or asks_password
+            or action in ("approve", "link_once")
+            or (action == "settings" and target != "logout-others")
         ):
             if not await asyncio.to_thread(accounts.try_start, bucket):
                 # "please wait", and the "Are you sure?" token stays usable
                 if asks_password or action in ("approve", "link_once"):
                     back = "/websites" if action.startswith("site_") else "/waiting"
-                    back = ("/suppliers" if live() else "/payees") if action == "payee_add" else back
+                    back = (
+                        ("/suppliers" if live() else "/payees") if action == "payee_add" else back
+                    )
                     back = "/suppliers" if action in SUPPLIER_ACTIONS else back
                     back = "/recipients" if action == "recipient_add" else back
                     back = "/products" if action == "check_off" else back
@@ -6995,8 +7421,16 @@ def register_dashboard_routes(
             token = accounts.ask(sid, action, target)
             return html(
                 render_confirm(
-                    form["csrf"], token, question, items, button, kind, back=back_url,
-                    warnings=warns, message=("bad", text), **asks,
+                    form["csrf"],
+                    token,
+                    question,
+                    items,
+                    button,
+                    kind,
+                    back=back_url,
+                    warnings=warns,
+                    message=("bad", text),
+                    **asks,
                 ),  # fmt: skip
                 400,
             )
@@ -7014,7 +7448,9 @@ def register_dashboard_routes(
                     return again_page(
                         back, "That password was not right. Nothing was changed.", "badcode"
                     )
-                return None if await credentials_ok() else again_page(back, WRONG_PW_CODE, "badcode")
+                return (
+                    None if await credentials_ok() else again_page(back, WRONG_PW_CODE, "badcode")
+                )
             result, left = await asyncio.to_thread(
                 accounts.check_pin, sid, remember_of(request), form.get("pin")
             )
@@ -7068,7 +7504,11 @@ def register_dashboard_routes(
             try:
                 await asyncio.to_thread(approvals.answer, target, True)
             except ApprovalError as exc:
-                return late_yes(target, exc, f"{readable_summary(found[0]['summary'])} ({found[0]['helper_id']})")
+                return late_yes(
+                    target,
+                    exc,
+                    f"{readable_summary(found[0]['summary'])} ({found[0]['helper_id']})",
+                )
             return go(PATH + "/waiting", "link_once")
 
         if action == "link_trust":
@@ -7120,8 +7560,15 @@ def register_dashboard_routes(
                     return go(back, "supplier_changed" if str(exc) == "changed" else "supplier_bad")
                 except ValueError:
                     return go(back, "gone")
-                return go(back, {"same": "nothing", "now": "supplier_lowered",
-                                 "waits": "supplier_raise", "mixed": "supplier_mixed"}[result["status"]])
+                return go(
+                    back,
+                    {
+                        "same": "nothing",
+                        "now": "supplier_lowered",
+                        "waits": "supplier_raise",
+                        "mixed": "supplier_mixed",
+                    }[result["status"]],
+                )
             if action == "supplier_details":
                 store = payees_of()
                 if store is None:
@@ -7130,7 +7577,9 @@ def register_dashboard_routes(
                 if refused_answer is not None:
                     return refused_answer
                 try:
-                    await asyncio.to_thread(store.set_details, data["id"], data["name"], data["note"])
+                    await asyncio.to_thread(
+                        store.set_details, data["id"], data["name"], data["note"]
+                    )
                 except PayeeError as exc:
                     return await suppliers_reply(form["csrf"], ("bad", str(exc)), 409)
                 except ValueError:
@@ -7166,8 +7615,10 @@ def register_dashboard_routes(
                         try:
                             await asyncio.to_thread(limits_store.forget, target)
                         except Exception as exc:  # noqa: BLE001 (ids are never reused)
-                            LOGGER.error("Dashboard: supplier limits not removed",
-                                         error_type=type(exc).__name__)
+                            LOGGER.error(
+                                "Dashboard: supplier limits not removed",
+                                error_type=type(exc).__name__,
+                            )
                 else:
                     await asyncio.to_thread(store.cancel, target)
             except PayeeError as exc:
@@ -7176,8 +7627,12 @@ def register_dashboard_routes(
                 return await payees_reply(form["csrf"], ("bad", str(exc)), 409)
             except ValueError:
                 return go(back, "gone")
-            done = {"payee_add": "payee_wait", "payee_trust": "payee_wait",
-                    "payee_remove": "payee_removed", "payee_cancel": "payee_cancelled"}
+            done = {
+                "payee_add": "payee_wait",
+                "payee_trust": "payee_wait",
+                "payee_remove": "payee_removed",
+                "payee_cancel": "payee_cancelled",
+            }
             return go(back, done[action])  # fmt: skip
 
         if action == "word_remove":
@@ -7355,7 +7810,13 @@ def register_dashboard_routes(
                     now_n = sum(1 for c in changed if c["status"] == "now")
                     wait_n = sum(1 for c in changed if c["status"] == "waits")
                     saved_kind[helper] = (
-                        "mixed" if now_n and wait_n else "raise" if wait_n else "lower" if now_n else ""
+                        "mixed"
+                        if now_n and wait_n
+                        else "raise"
+                        if wait_n
+                        else "lower"
+                        if now_n
+                        else ""
                     )
                 if held:
                     await asyncio.to_thread(
@@ -7380,8 +7841,10 @@ def register_dashboard_routes(
                 if refused_answer is not None:
                     return refused_answer
             view = await asyncio.to_thread(settings_view, helper)
-            if view is None or not view["editable"] or not hmac.compare_digest(
-                view["sha"], data["sha"]
+            if (
+                view is None
+                or not view["editable"]
+                or not hmac.compare_digest(view["sha"], data["sha"])
             ):
                 return go(back, "changed")
             file_card = view["file_card"]

@@ -5,6 +5,7 @@ starter config. Then it starts Orto on 127.0.0.1 only, catches the one-time setu
 (Orto prints it on stderr), and shows a small window with the code and an "Open dashboard"
 button. Nothing leaves the computer. `--no-window` runs without a window (tests, servers).
 """
+
 from __future__ import annotations
 
 import json
@@ -85,7 +86,9 @@ def prepare(data: Path) -> Path:
     _chmod_quiet(data, 0o700)
     env = data / "orto.env"
     if not env.exists():
-        private_write(env, f"AUTH_TOKEN={secrets.token_urlsafe(32)}\nAUDIT_PATH={data / 'orto_audit.db'}\n")
+        private_write(
+            env, f"AUTH_TOKEN={secrets.token_urlsafe(32)}\nAUDIT_PATH={data / 'orto_audit.db'}\n"
+        )
     config = data / "scanners.yml"
     if not config.exists():
         shutil.copyfile(bundled("config/scanners.yml"), config)
@@ -146,12 +149,18 @@ class Tee:
 
 def start_server(data: Path, port: int):
     import uvicorn
-
     from app.app import create_app  # orto_api package, bundled
 
     os.chdir(data)
     server = uvicorn.Server(
-        uvicorn.Config(create_app, factory=True, host="127.0.0.1", port=port, log_level="warning", log_config=None)
+        uvicorn.Config(
+            create_app,
+            factory=True,
+            host="127.0.0.1",
+            port=port,
+            log_level="warning",
+            log_config=None,
+        )
     )
     server.thread = threading.Thread(target=server.run, daemon=True)  # type: ignore[attr-defined]
     server.thread.start()  # type: ignore[attr-defined]
@@ -229,7 +238,10 @@ def start_over(data: Path, keep: frozenset[str] = frozenset()) -> None:
         raise StartOverError(f"{exc}", True) from exc
     if unsafe:
         raise StartOverError("This is not an Orto data folder.", True)
-    last = {START_OVER, "orto.env"}  # kept until all else is gone: a retry still sees an Orto folder
+    last = {
+        START_OVER,
+        "orto.env",
+    }  # kept until all else is gone: a retry still sees an Orto folder
     entries = [e for e in data.iterdir() if e.name not in keep and e.name not in last]
     left = [e.name for e in entries if not _try_remove(e)]
     if left:
@@ -289,10 +301,16 @@ def newer_version(current: str, releases: list) -> tuple[str, str] | None:
     best = None
     for rel in releases:
         tag, page = str(rel.get("tag_name", "")), str(rel.get("html_url", ""))
-        if rel.get("draft") or not tag.startswith("desktop-v") or not page.startswith("https://github.com/"):
+        if (
+            rel.get("draft")
+            or not tag.startswith("desktop-v")
+            or not page.startswith("https://github.com/")
+        ):
             continue
-        found = tag[len("desktop-v"):]
-        if _version(found) > _version(current) and (best is None or _version(found) > _version(best[0])):
+        found = tag[len("desktop-v") :]
+        if _version(found) > _version(current) and (
+            best is None or _version(found) > _version(best[0])
+        ):
             best = (found, page)
     return best
 
@@ -321,7 +339,7 @@ def wait_ready(port: int, seconds: int = 60) -> bool:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2) as r:
                 if r.status == 200:
                     return True
-        except Exception:
+        except Exception:  # noqa: PERF203
             time.sleep(0.5)
     return False
 
@@ -420,7 +438,9 @@ def window(root, url: str, code_file: Path, server, data: Path) -> None:
         root.clipboard_append(code_var.get())
 
     refresh()
-    tk.Button(root, text="Open dashboard", command=lambda: webbrowser.open(url + "/dashboard/setup")).pack(pady=(14, 4))
+    tk.Button(
+        root, text="Open dashboard", command=lambda: webbrowser.open(url + "/dashboard/setup")
+    ).pack(pady=(14, 4))
     tk.Button(root, text="Copy code", command=copy).pack()
 
     # ---- Back up my data ----
@@ -429,7 +449,9 @@ def window(root, url: str, code_file: Path, server, data: Path) -> None:
     tk.Label(root, textvariable=status, fg="gray", wraplength=440, justify="center").pack()
 
     def pick_folder() -> str | None:
-        folder = filedialog.askdirectory(title="Pick a folder for your Orto backup (for example a USB stick)")
+        folder = filedialog.askdirectory(
+            title="Pick a folder for your Orto backup (for example a USB stick)"
+        )
         if not folder:
             return None
         save_settings(data, {**settings(data), "backup_folder": folder})
@@ -443,7 +465,10 @@ def window(root, url: str, code_file: Path, server, data: Path) -> None:
         try:
             make_backup(data, Path(folder), version=build_info())
         except (BackupError, OSError) as exc:
-            messagebox.showerror("Backup did not work", f"{exc}\n\nYour last backup is safe. Pick another folder and try again.")
+            messagebox.showerror(
+                "Backup did not work",
+                f"{exc}\n\nYour last backup is safe. Pick another folder and try again.",
+            )
             return
         status.set(backup_status(data))
         messagebox.showinfo(
@@ -454,7 +479,8 @@ def window(root, url: str, code_file: Path, server, data: Path) -> None:
 
     def restore() -> None:
         file = filedialog.askopenfilename(
-            title="Pick your Orto backup", filetypes=[("Orto backup", "*.orto"), ("All files", "*.*")]
+            title="Pick your Orto backup",
+            filetypes=[("Orto backup", "*.orto"), ("All files", "*.*")],
         )
         if not file:
             return
@@ -472,7 +498,10 @@ def window(root, url: str, code_file: Path, server, data: Path) -> None:
         try:
             aside = restore_backup(Path(file), data)
         except (BackupError, OSError) as exc:
-            messagebox.showerror("Restore did not work", f"{exc}\n\nNothing was changed. Open Orto again and try another file.")
+            messagebox.showerror(
+                "Restore did not work",
+                f"{exc}\n\nNothing was changed. Open Orto again and try another file.",
+            )
             root.destroy()
             return
         kept = f"\n\nYour data from before is kept in:\n{aside}" if aside else ""
@@ -577,7 +606,9 @@ def window(root, url: str, code_file: Path, server, data: Path) -> None:
         root.after(24 * 3600 * 1000, look_for_update)  # look again tomorrow
 
     root.after(8000, look_for_update)
-    root.protocol("WM_DELETE_WINDOW", lambda: (setattr(server, "should_exit", True), root.destroy()))
+    root.protocol(
+        "WM_DELETE_WINDOW", lambda: (setattr(server, "should_exit", True), root.destroy())
+    )
 
 
 def first_copy(data: Path):
@@ -668,12 +699,18 @@ def main(argv: list[str]) -> int:
     #   --restore FILE       put a backup in place of the data (Orto must be stopped) and stop
     target = _arg(argv, "--backup-to")
     if target is not None:
-        print("Backup: " + str(make_backup(data, Path(target), version=build_info())), file=sys.__stdout__)
+        print(
+            "Backup: " + str(make_backup(data, Path(target), version=build_info())),
+            file=sys.__stdout__,
+        )
         return 0
     source = _arg(argv, "--restore")
     if source is not None:
         aside = restore_backup(Path(source), data)
-        print("Restored into " + str(data) + (f" (old data kept in {aside})" if aside else ""), file=sys.__stdout__)
+        print(
+            "Restored into " + str(data) + (f" (old data kept in {aside})" if aside else ""),
+            file=sys.__stdout__,
+        )
         return 0
     config = prepare(data)
     lock = first_copy(data)  # kept open while Orto runs
@@ -721,7 +758,9 @@ def main(argv: list[str]) -> int:
                 root.destroy()
 
         root.report_callback_exception = lambda *exc: (state.update(exc=exc[1]), root.destroy())
-        root.protocol("WM_DELETE_WINDOW", lambda: (setattr(server, "should_exit", True), root.destroy()))
+        root.protocol(
+            "WM_DELETE_WINDOW", lambda: (setattr(server, "should_exit", True), root.destroy())
+        )
         root.after(200, check)
         root.mainloop()
         if "exc" in state:
@@ -732,7 +771,11 @@ def main(argv: list[str]) -> int:
     if not wait_ready(port):
         raise not_answering()
     print(f"Orto is running at {url}", file=sys.__stdout__)
-    print("Setup code: " + (code_file.read_text().strip() if code_file.exists() else "(already used)"), file=sys.__stdout__)
+    print(
+        "Setup code: "
+        + (code_file.read_text().strip() if code_file.exists() else "(already used)"),
+        file=sys.__stdout__,
+    )
     try:
         while True:
             time.sleep(1)
@@ -748,5 +791,7 @@ if __name__ == "__main__":
         raise
     except BaseException:
         ensure_streams()
-        report_crash(data_dir(), show=not {"--no-window", "--backup-to", "--restore"} & set(sys.argv))
+        report_crash(
+            data_dir(), show=not {"--no-window", "--backup-to", "--restore"} & set(sys.argv)
+        )
         raise SystemExit(1)

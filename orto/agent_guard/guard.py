@@ -530,7 +530,7 @@ class AgentGuard:
             audit_path = self.audit.path if self.audit is not None else None
             label = None
             if self.audit is not None:
-                label = lambda cid: self.audit.keyed_label("customer", cid)  # noqa: E731
+                label = lambda cid: self.audit.keyed_label("customer", cid)  # noqa: E731  # pyright: ignore
             self._card_args = (money_store, audit_path, label, session_store, approval_store,
                                limit_store, site_store, payee_store,
                                recipient_store, supplier_store)  # fmt: skip
@@ -560,7 +560,9 @@ class AgentGuard:
         try:
             return bool(self._switches.is_off(name))
         except Exception as exc:  # noqa: BLE001 (fail safe: the check stays on)
-            LOGGER.error("Check switches cannot be read, checks stay on", error_type=type(exc).__name__)
+            LOGGER.error(
+                "Check switches cannot be read, checks stay on", error_type=type(exc).__name__
+            )
             return False
 
     def _set_card(self, card: Any) -> None:
@@ -654,7 +656,13 @@ class AgentGuard:
             reviewed = True
             try:
                 decision, origin = self._card_rules.review(
-                    tool, args, decision, session_id, customer_id, customer_contact, approval_id,
+                    tool,
+                    args,
+                    decision,
+                    session_id,
+                    customer_id,
+                    customer_contact,
+                    approval_id,
                     self._local.word,
                     getattr(self._local, "fallback", None),
                 )
@@ -668,7 +676,7 @@ class AgentGuard:
                     decision.tool,
                 )
         if self.audit is not None:
-            link = self._local.link or (reviewed and self._card_rules.last_link()) or None
+            link = self._local.link or (reviewed and self._card_rules.last_link()) or None  # pyright: ignore
             if link:  # a keyed hash of the link, never the link itself
                 label = self.audit.keyed_label("link", link)
                 origin = f"{origin}, {label}" if origin else label
@@ -681,7 +689,7 @@ class AgentGuard:
                 # reaches the same item and counts once on the dashboard home
                 note = f"wait {decision.approval_id}"
                 origin = f"{origin}, {note}" if origin else note
-            money = reviewed and self._card_rules.was_money()
+            money = reviewed and self._card_rules.was_money()  # pyright: ignore
             record_decision(
                 self.audit,
                 content=_args_text(args),
@@ -709,7 +717,7 @@ class AgentGuard:
         """Plain name only for tools on the allow-list; anything else a keyed hash."""
         if type(tool) is str and tool in self.policy["tools"] and _SAFE_NAME.fullmatch(tool):
             return tool
-        return self.audit.keyed_label(
+        return self.audit.keyed_label(  # pyright: ignore
             "unknown tool", tool if type(tool) is str else repr(type(tool))
         )
 
@@ -1275,7 +1283,7 @@ def known_reasons() -> set[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and getattr(node.func, "id", None) in ("_Block", "Decision"):
             if len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
-                found.add(node.args[1].value)
+                found.add(node.args[1].value)  # pyright: ignore
     return found
 
 
