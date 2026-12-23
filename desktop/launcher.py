@@ -148,8 +148,8 @@ class Tee:
 
 
 def start_server(data: Path, port: int):
-    import uvicorn
-    from app.app import create_app  # orto_api package, bundled
+    import uvicorn  # pyright: ignore[reportMissingImports]
+    from app.app import create_app  # pyright: ignore[reportMissingImports]
 
     os.chdir(data)
     server = uvicorn.Server(

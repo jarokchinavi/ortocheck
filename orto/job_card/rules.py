@@ -872,7 +872,8 @@ class CardRules:
                            problem=clash)  # fmt: skip
         self._narrow = AgentGuard(narrowed_policy(base_policy, card))
         self._narrow._amount_exempt = self.amount_exempt
-        self._narrow._url_extra = self._url_extra_ok  # "only my links" (see _check_links)  # pyright: ignore
+        # "only my links" (see _check_links)
+        self._narrow._url_extra = self._url_extra_ok  # pyright: ignore
         self._narrow._links = None  # links are checked below, with the card's own names
         allowed = (
             card.websites
@@ -1640,7 +1641,8 @@ class CardRules:
         if not held:
             return link, False
         self._local.held = (not_trusted, on_blocked)
-        self._local.similar = dict(link.similar)  # websites that look a lot like a trusted one  # pyright: ignore
+        # websites that look a lot like a trusted one
+        self._local.similar = dict(link.similar)  # pyright: ignore
         return link, True
 
     def _url_extra_ok(self, host: str) -> bool:
