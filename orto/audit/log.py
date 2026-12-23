@@ -91,8 +91,9 @@ IMPORTANT_CHECKS = ("money_action", "money_limit", "approval", "store", "account
 KEEP_CHECKS = ("store", "report")  # never removed: which stores exist, monthly reports sent
 # Records that are no decision about a message or an action (not counted as allowed/blocked).
 NOT_DECISIONS = ("account", "money_limit", "store", "approval", "report", "proof", "assistant")
-# system rows of the Products tab, warning words and trusted recipients: not an assistant's ask
-COUNT_SKIP = ("check_switches", "warning_words", "trusted_recipients", "trusted_sites")
+# system rows of the Products tab and of the person's own lists: not an assistant's ask
+COUNT_SKIP = ("check_switches", "warning_words", "trusted_recipients", "trusted_sites",
+              "trusted_payees", "supplier_limits")  # fmt: skip
 _ITEM_NOTE = re.compile(r"(?:wait|held) ap_[A-Za-z0-9_-]+")
 CLOCK_MARGIN = timedelta(days=1)  # cleanup's "now" is at most the newest record + this
 

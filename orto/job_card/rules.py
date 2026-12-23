@@ -576,6 +576,8 @@ def parse_amount(args: dict[str, Any], currency: str | None) -> int:
         raise unclear
     if cur != currency:
         raise _CardBlock("money_currency")
+    if _extra_money_text(args, _same_amount(value, cur), top=True):  # "400 EUR" as a tip
+        raise unclear
     return int(cents)
 
 
@@ -589,6 +591,38 @@ def _extra_number(value: Any, top: bool = False) -> bool:
         )
     if type(value) in (list, tuple):
         return any(_extra_number(item) for item in value)
+    return False
+
+
+_SIGNS = {"EUR": "€", "USD": "$", "GBP": "£"}
+
+
+def _same_amount(value: Decimal, cur: str) -> frozenset[str]:
+    """Ways to write the amount itself once more ("20 EUR", "€20.00"): not extra money."""
+    numbers = {f"{value:f}", f"{value:.2f}"} | ({str(int(value))} if value == int(value) else set())
+    signs = [cur] + ([_SIGNS[cur]] if cur in _SIGNS else [])
+    return frozenset(t for n in numbers for c in signs for t in (c + n, n + c))
+
+
+def _extra_money_text(value: Any, same: frozenset[str], top: bool = False, name: str = "") -> bool:
+    """A text that IS another amount, anywhere but the top-level `amount`: any number with
+    a currency ("400 EUR", "€400"), or a bare number under a name like tip or bonus."""
+    if type(value) is str:
+        text = unicodedata.normalize("NFKC", value).strip()
+        if len(text) > 60 or not (m := _NUMBER_TEXT.fullmatch(text)):
+            return False
+        if any(w in _EXTRA_WORDS for w in _key_words(name)[1]):
+            return True
+        sign = (m["pre"] or "") + (m["post"] or "")
+        return bool(_CURRENCY_WORDS.search(sign)) and "".join(text.split()).upper() not in same
+    if type(value) is dict:
+        return any(
+            _extra_money_text(item, same, name=str(key))
+            for key, item in value.items()
+            if not (top and key in ("amount", "currency"))
+        )
+    if type(value) in (list, tuple):
+        return any(_extra_money_text(item, same, name=name) for item in value)
     return False
 
 
@@ -617,6 +651,11 @@ _AMOUNT_ANYWHERE = (
     "balance", "payment", "subtotal", "deposit", "withdraw", "salary", "wage",
 )  # fmt: skip
 _AMOUNT_WORDS = ("sum", "fee", "fees", "value", "cash", "money", "pay", "tip", "due")
+# extra money on top of the amount, under a name of its own (also Dutch, German, French)
+_EXTRA_WORDS = frozenset({
+    "tip", "tips", "bonus", "gratuity", "surcharge", "extra", "topup", "fooi", "toeslag",
+    "trinkgeld", "zuschlag", "pourboire", "propina", "due", "pay", "cash", "money", "fees",
+})  # fmt: skip
 _CURRENCY_NAMES = ("currenc",)  # currency, currencies, currency_code, ...
 _CURRENCY_EXACT = (
     "ccy", "cur", "curr", "iso4217", "unit", "units", "unitcode", "denomination", "denom",

@@ -110,6 +110,12 @@ SECRET_PATTERNS: list[re.Pattern] = [
     re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b", re.IGNORECASE),
 ]
 
+# Keys with a well-known start, looked for in the texts put together without a gap: a key cut
+# over two arguments (subject and body). No "password: ..." here, words often follow words.
+SPLIT_KEY_PATTERNS: list[re.Pattern] = SECRET_PATTERNS[1:] + [
+    re.compile(r"\b(?:[srp]k_(?:live|test)|whsec|glpat|npm|hf|shpat)[_-][A-Za-z0-9_-]{16,}"),
+]
+
 
 # ---- loose secrets (Dec 12): "my password is X", "token <40 hex>", bare random keys -------
 # Strong cue words name a secret; weak ones ("key", "token") also have everyday meanings, so

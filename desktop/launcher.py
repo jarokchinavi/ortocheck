@@ -379,7 +379,14 @@ def ask(root, title: str, text: str, yes: str, no: str) -> bool:
     box.update_idletasks()
     box.lift()
     box.attributes("-topmost", True)  # in front of the browser, then a normal window again
-    box.after(800, lambda: box.winfo_exists() and box.attributes("-topmost", False))
+
+    def normal_again() -> None:
+        if box.winfo_exists():
+            box.attributes("-topmost", False)
+
+    # On root, not on box: a closed box frees its timer's name while the timer still runs,
+    # and the next question's button could get that same name and be pressed by the timer.
+    root.after(800, normal_again)
     later.focus_set()
     try:
         box.grab_set()  # answer this first

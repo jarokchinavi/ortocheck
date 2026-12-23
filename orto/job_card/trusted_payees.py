@@ -45,7 +45,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from orto.agent_guard.guard import _norm_key
 from orto.audit import record_decision, register_reasons
-from orto.iban import IBAN_SHAPE, iban_valid, normalize_text, scan_text
+from orto.iban import IBAN_LENGTHS, IBAN_SHAPE, iban_valid, normalize_text, scan_text
 from orto.util import get_logger
 
 from .alerts import call_hook, finished
@@ -219,6 +219,41 @@ def wide_mask(key: str) -> str:
     return f"{value[:4]} **** **** {value[-4:]}"
 
 
+_TAG = re.compile(r"<[^<>]{0,40}>")
+_NOT_PLAIN = re.compile(r"[^0-9A-Za-z]+")
+MAX_PIECES = 8  # an account cut into more arguments than this is not put together
+
+
+def _iban_key(text: str) -> str | None:
+    """Only a known country with its own length (so never "RF18 ...", a payment reference)."""
+    text = text.upper()
+    return "iban:" + text if text[:2] in IBAN_LENGTHS and iban_valid(text) else None
+
+
+def _pieces(values: list[str]):
+    """Each text without tags, spaces and signs, alone and joined with the next ones, when
+    it is as long as a bank account (15 to 34 characters)."""
+    parts = [
+        _NOT_PLAIN.sub("", _TAG.sub("", normalize_text(v))) if len(v) <= 400 else ""
+        for v in values[:500]
+    ]
+    for i, part in enumerate(parts):
+        if not part:
+            continue
+        whole = ""
+        for more in parts[i : i + MAX_PIECES]:
+            whole += more
+            if len(whole) > 34:
+                break
+            if len(whole) >= 15:
+                yield whole
+    parts = [p for p in parts if 2 <= len(p) <= 60][:30]
+    for i, one in enumerate(parts):  # two halves with something in between, or turned round
+        for j, two in enumerate(parts):
+            if i != j and 15 <= len(one) + len(two) <= 34:
+                yield one + two
+
+
 def find_payee(args: Any) -> FoundPayee:
     """The payee of a money action: IBANs (also in free text, when the check digits are
     right), account numbers and payee ids under payee-like argument names (also nested,
@@ -267,6 +302,14 @@ def find_payee(args: Any) -> FoundPayee:
             for item in value:
                 every_string(item, depth + 1, out)
 
+    def every_value(value: Any, out: list[str]) -> None:
+        """The texts without the argument names (every_string looked at the depth)."""
+        if type(value) is str:
+            out.append(value)
+        elif type(value) in (dict, list, tuple) and not found.unclear:
+            for item in value.values() if type(value) is dict else value:
+                every_value(item, out)
+
     def scan_all(value: Any) -> None:
         """Every valid IBAN in any text (any case, with separators or invisible characters)
         is a payee; an IBAN-like piece that is not a whole valid IBAN makes it unclear, and
@@ -282,6 +325,12 @@ def find_payee(args: Any) -> FoundPayee:
         joined, _fragment = scan_text("".join(texts))
         if any("iban:" + iban not in found.banks for iban in joined):
             found.unclear = True
+        values: list[str] = []
+        every_value(value, values)
+        for whole in _pieces(values):  # broken up by spaces, dots, lines or arguments
+            key = _iban_key(whole)
+            if key is not None and key not in found.banks:
+                found.unclear = True
 
     def json_text(text: str, depth: int) -> None:
         stripped = text.strip()

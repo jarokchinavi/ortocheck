@@ -38,6 +38,7 @@ from orto.own_secrets import RECENT as RECENT_TEXT, REGISTRY as OWN_SECRETS
 from orto.patterns import (  # noqa: F401  (old names stay importable from here)
     _DOMAIN_CHARS,
     _LOCAL_CHARS,
+    SPLIT_KEY_PATTERNS,
     _looks_like_card,
     _luhn_ok,
     contains_card,
@@ -211,6 +212,34 @@ def _str_values(value: Any) -> list[str]:
 def _strip_invisible(text: str) -> str:
     """Remove zero-width and other format characters (Unicode category Cf)."""
     return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
+_GIT_START = re.compile(r"(?:^|/)\.git/(?:config|hooks|modules/.*(?:config|hooks))", re.IGNORECASE)
+
+
+def _really_inside(path: str, roots: list[str]) -> bool:
+    """Is the path still in an allowed folder after following the links on this computer?
+    (A folder that is not on this computer has no links to follow: True.)"""
+    try:
+        real = os.path.normcase(os.path.realpath(path))
+        for root in roots:
+            home = os.path.normcase(os.path.realpath(root))
+            if real == home or real.startswith(home.rstrip(os.sep) + os.sep):
+                return True
+    except (OSError, ValueError):
+        pass
+    return False
+
+
+def _key_in_pieces(values: list[str]) -> bool:
+    """A well-known key cut over arguments that follow each other (either way round)."""
+    parts = [_strip_invisible(v).strip() for v in values if v][:200]
+    for order in (parts, parts[::-1]):
+        for i in range(len(order) - 1):
+            whole = "".join(order[i : i + 6])
+            if any(rx.search(whole) for rx in SPLIT_KEY_PATTERNS):
+                return True
+    return False
 
 
 def _normalize(text: str) -> str:
@@ -954,6 +983,8 @@ class AgentGuard:
                     raise _Block(
                         "secret_in_arguments", "Blocked: an argument contains a Bearer/Basic token."
                     )
+        if _key_in_pieces(values or []):
+            raise _Block("secret_in_arguments", "Blocked: an argument contains a password or key.")
         if self._secrets_scanner is None:
             from orto.input_scanners.secrets import Secrets  # reuse the Secrets scanner
 
@@ -1205,6 +1236,18 @@ class AgentGuard:
             if not any(norm == r or norm.startswith(r.rstrip("/") + "/") for r in roots):
                 raise _Block(
                     "path_not_allowed", "Blocked: the path is outside the allowed folders.", 0.8
+                )
+            if not _really_inside(norm, roots):
+                raise _Block(
+                    "path_not_allowed",
+                    "Blocked: the path is a shortcut to a place outside the allowed folders.",
+                    0.8,
+                )
+            if _GIT_START.search(norm):
+                raise _Block(
+                    "path_not_allowed",
+                    "Blocked: git's own settings and hooks can start programs.",
+                    0.8,
                 )
 
 

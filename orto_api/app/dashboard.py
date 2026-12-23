@@ -438,7 +438,10 @@ def plain_reason(rec: dict[str, Any]) -> str:
     return str(rec.get("reason") or "").removeprefix("Trial: ")
 
 
-PRODUCT_CHECKS = ("check_switches", "warning_words", "trusted_recipients")
+PRODUCT_CHECKS = (
+    "check_switches", "warning_words", "trusted_recipients", "trusted_payees", "trusted_sites",
+    "supplier_limits",
+)  # fmt: skip
 
 
 def status_word(rec: dict[str, Any]) -> tuple[str, str]:
@@ -452,7 +455,7 @@ def status_word(rec: dict[str, Any]) -> tuple[str, str]:
         return "System", "grey"
     if check == "money_limit":
         return "Money limit", "amber"
-    if check in PRODUCT_CHECKS:  # product switches, warning words, trusted recipients
+    if check in PRODUCT_CHECKS:  # product switches and the person's own lists
         waits = rule.endswith(("_requested", "_held", "_pending")) or rule == "word_wait"
         return ("Waiting", "amber") if waits else ("Done", "green")
     link = is_link_record(rec)

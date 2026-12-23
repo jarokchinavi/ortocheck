@@ -67,6 +67,47 @@ def run() -> list[tuple[str, bool]]:
     return results
 
 
+def leftover_timer() -> int:
+    """How often a question answers itself when it opens right after another one (its timer
+    once pressed a button of the next question). Should be 0."""
+    import tkinter as tk
+
+    ask = load_ask()
+    root = tk.Tk()
+    wrong = 0
+
+    def press(text: str) -> None:
+        box = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)][-1]
+        buttons = [w for f in box.winfo_children() for w in f.winfo_children()]
+        next(b for b in buttons if b.cget("text") == text).invoke()
+
+    try:
+        for _ in range(8):
+            root.after(100, lambda: press("No"))
+            ask(root, "One", "One?", "Yes", "No")
+            mine = []
+            timer = root.after(1000, lambda: (mine.append(1), press("Yes")))
+            if not ask(root, "Two", "Two?", "Yes", "No") or not mine:
+                wrong += 1
+                root.after_cancel(timer)
+    finally:
+        root.destroy()
+    return wrong
+
+
+def test_a_question_never_answers_itself():
+    import pytest
+
+    if sys.platform == "darwin":
+        pytest.skip("a Mac keeps the system's own question")
+    tk = pytest.importorskip("tkinter")
+    try:
+        tk.Tk().destroy()
+    except tk.TclError:
+        pytest.skip("no screen")
+    assert leftover_timer() == 0
+
+
 def test_the_x_and_esc_close_the_question_and_mean_no():
     import pytest  # here: the installer build runs this file without pytest
 
@@ -87,4 +128,7 @@ if __name__ == "__main__":
         sys.exit(0)
     found = run()
     print("Orto window questions:", found)
-    sys.exit(0 if found == [("X", False), ("Esc", False), ("button", True)] else 1)
+    wrong = leftover_timer()
+    print("Questions that answered themselves:", wrong)
+    good = found == [("X", False), ("Esc", False), ("button", True)] and wrong == 0
+    sys.exit(0 if good else 1)
