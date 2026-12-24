@@ -28,6 +28,7 @@ separate `<file>.key`, mode 0600); the logbook gets a keyed label, never the id.
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import hmac
 import json
@@ -49,11 +50,22 @@ from orto.agent_guard.guard import (
     _find_urls,
     _flatten,
     _norm_key,
+    _only_values,
     _views,
     email_spans,
 )
 from orto.audit import OlderStoreError, register_reasons
-from orto.disguise import WHOLE, plain_copies
+from orto.disguise import (
+    CUT,
+    WHOLE,
+    cut_addresses,
+    loose_addresses,
+    plain_copies,
+    run_copies,
+    tight_copies,
+    whole_address,
+    without_addresses,
+)
 from orto.phone import normalize_phone
 from orto.util import get_logger
 
@@ -852,10 +864,7 @@ class CustomerData:
             raise block  # deny by default: Orto cannot see where this goes
         views, keys = arg_views(args)
         if kind == "email":
-            found = email_addresses(views)
-            if found:  # one more in disguise (web codes, base64 ...) counts as well
-                copies = [c for c, how in plain_copies(views) if how == WHOLE and "@" in c]
-                found = list(dict.fromkeys([*found, *email_addresses(copies)]))
+            found = all_addresses(args)  # one more in disguise counts as well
             for address in found or [None]:
                 if address is None:  # no address, or one in an odd form
                     raise block
@@ -1032,8 +1041,7 @@ def arg_views(args: dict) -> tuple[list[str], list[tuple[str, Any]]]:
     texts: list[str] = []
     keys: list[tuple[str, Any]] = []
     _flatten(args, texts, keys)
-    names = {k for k, _ in keys}
-    return _views(texts, [t for t in texts if t not in names], MAX_ARG_VIEW), keys
+    return _views(texts, _only_values(texts, keys), MAX_ARG_VIEW), keys
 
 
 def email_addresses(views: list[str]) -> set[str | None]:
@@ -1044,6 +1052,46 @@ def email_addresses(views: list[str]) -> set[str | None]:
         for start, end in email_spans(view):
             odd = start > 0 and view[start - 1] in ODD_BEFORE
             found.add(None if odd else view[start:end].lower())
+    return found
+
+
+ADDRESS_IN = re.compile(r"[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,24}")
+
+
+def all_addresses(args: dict) -> set[str | None]:
+    """email_addresses() of the arguments, plus the ones in disguise: decoded (web codes,
+    base64 ...), cut in pieces, spelled out, or cut over values that follow each other."""
+    views, _keys = arg_views(args)
+    found = email_addresses(views)
+    texts: list[str] = []
+    keys: list[tuple[str, Any]] = []
+    _flatten(args, texts, keys)
+    values = _only_values(texts, keys)
+    copies = [c for c, how in plain_copies(views) if how == WHOLE and "@" in c]
+    found |= email_addresses(copies)
+    # the normal addresses are known now: whatever is left with an "@" is one in disguise
+    rest = [without_addresses(v) for v in values]
+    hidden, more = run_copies(rest), set()
+    for copy, how in [*plain_copies(["\n\n\n\n".join(rest)]), *hidden]:
+        if "@" in copy or "at" in copy.lower():
+            more |= set(cut_addresses(copy))
+        if "@" in copy and how != CUT:  # (there normal words may stand together)
+            more |= set(loose_addresses(copy)) if how == WHOLE else set()
+            more |= {a for a in email_addresses([copy]) if a is not None and whole_address(a)}
+    known = [re.escape(a) for a in found if a]
+    # an address found above, with the start of the next value stuck to it ("...testOrder")
+    same = re.compile(f"(?:{'|'.join(known)})[^\\W_]*") if known else None
+    for a in {a.lower() for a in more}:
+        ways = (a, a[::-1], codecs.encode(a, "rot13"))
+        if same is None or not any(same.fullmatch(way) for way in ways):
+            found.add(a)
+    for short, copy in tight_copies(rest):
+        if "@" in copy and "@" not in short:  # (here words in front may stick to it too)
+            ends = tuple(a for a in found if a)
+            tight = {a.lower() for a in loose_addresses(copy) + ADDRESS_IN.findall(copy)}
+            found |= {a for a in tight if not a.endswith(ends)}
+    if hidden.too_much:
+        found.add(None)
     return found
 
 

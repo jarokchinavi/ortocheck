@@ -35,6 +35,7 @@ switch-on, delete and every wait caused by a word is written to the logbook: the
 
 from __future__ import annotations
 
+import base64
 import hmac
 import re
 import sqlite3
@@ -44,6 +45,7 @@ import unicodedata
 from typing import Any, Iterable
 
 from orto.audit import record_decision, register_reasons
+from orto.disguise import CUT, WHOLE
 from orto.util import get_logger
 
 from .alerts import call_hook, finished
@@ -143,6 +145,124 @@ def find_word(text: str, words: Iterable[str]) -> str | None:
     return None
 
 
+_GAP = r"([\W_]{0,12})"  # between two letters of a word that was cut up
+
+
+class HiddenWords:
+    """Finds the warning words in texts that hide them: cut up ("i n v o i c e",
+    "invo*ice"), other letters in between ("ixnxvxoxixcxe") or cut over values that follow
+    each other. Normal words that happen to fit ("in voice") wait too: one Yes too many is
+    better than one hidden word."""
+
+    def __init__(self, words: Iterable[str]) -> None:
+        self.words = list(words)
+        self.long = [w for w in self.words if len(_key(w).replace(" ", "")) >= 5]
+        self.cut: list[tuple[str, str, re.Pattern, re.Pattern, re.Pattern]] = []
+        self.coded: dict[str, str] = {}  # the word alone, in a code too short to notice
+        self.numbers: list[tuple[str, re.Pattern]] = []  # its letters as numbers
+        for word in self.words:
+            letters = _key(word).replace(" ", "")
+            if len(letters) >= 4:
+                first, *rest = map(re.escape, _key(word))
+                mixed = re.compile(first + r"([^\W_])" + r"\1".join(rest))
+                rx = _GAP.join(re.escape(c) for c in letters)
+                self.coded.update(self._codes(word))
+                self.numbers += [(word, rx) for rx in self._as_numbers(_key(word))]
+                self.cut.append(
+                    (
+                        word,
+                        letters,
+                        re.compile(rf"(?<![^\W_]){rx}(?:e?s)?(?![^\W_])"),
+                        mixed,
+                        re.compile(letters[0] + r"([^\W_])" + r"\1".join(letters[1:])),
+                    )
+                )
+
+    @staticmethod
+    def _as_numbers(word: str) -> list[re.Pattern]:
+        """The word as the numbers of its letters (hex, decimal, zeros and ones), small or
+        capital, with any signs in between ("49 42 41 4e", "\\x69\\x6e", "105, 110")."""
+        out = []
+        for form, start in (
+            ("{:02x}", "(?<![0-9a-f])"),
+            ("{:d}", r"(?<!\d)"),
+            ("{:08b}", r"(?<!\d)"),
+        ):
+            each = [
+                "(?:" + "|".join(sorted({form.format(b) for b in (c + c.upper()).encode()})) + ")"
+                for c in word
+            ]
+            gap = r"(?:[^0-9a-z]{0,4}(?:0?x|u(?:00)?|0b)?)"
+            out.append(re.compile((start if form != "{:02x}" else "") + gap.join(each)))
+        return out
+
+    @staticmethod
+    def _codes(word: str) -> dict[str, str]:
+        found = {}
+        for form in {word, word.lower(), word.upper(), word.capitalize(), word.title()}:
+            raw = form.encode()
+            for made in (base64.b32encode(raw), base64.b64encode(raw), base64.b85encode(raw)):
+                code = made.decode()
+                bare = code.rstrip("=")
+                found[bare if bare == code else bare[:-1]] = word  # (the last may differ)
+        return found
+
+    def find(self, text: str, kind: int = WHOLE) -> str | None:
+        """The first word hidden in this copy of the text (kind: see orto.disguise)."""
+        if kind == CUT:  # normal words may be put together there ("in voice")
+            return None
+        if kind != WHOLE:  # turned round: a short word only in capitals ("NABI", not "Nabi")
+            short = [w for w in self.words if w.isupper() and w not in self.long]
+            return (
+                find_word(text, self.long)
+                or self._cut(text, 5)
+                or next(
+                    (w for w in short if re.search(rf"(?<![^\W_]){re.escape(w)}(?![^\W_])", text)),
+                    None,
+                )
+            )
+        hit = find_word(text, self.words)
+        if hit is not None:
+            return hit
+        low = text.casefold()
+        for code, word in self.coded.items():
+            if code in text:
+                return word
+        if any(c.isdigit() for c in low):
+            for word, rx in self.numbers:
+                if rx.search(low):
+                    return word
+        return self._cut(text)
+
+    def decoded(self, before: str, after: str) -> str | None:
+        """A word in a text that was put together without its signs and then decoded; not one
+        that only shows because the gaps between the words are gone ("main voice")."""
+        old, new = (re.sub(r"[\W_]+", "", t.casefold()) for t in (before, after))
+        return next(
+            (w for w, letters, *_ in self.cut if letters in new and letters not in old), None
+        )
+
+    def _cut(self, text: str, least: int = 4) -> str | None:
+        low = text.casefold()
+        tight = None
+        halves = (low[::2], low[1::2])  # any other character after every letter
+        for word, letters, rx, mixed, mixed_tight in self.cut:
+            if len(letters) < least:
+                continue
+            if len(letters) >= 5 and any(_key(word) in half for half in halves):
+                return word
+            if mixed.search(low):
+                return word
+            if tight is None:
+                tight = re.sub(r"[\W_]+", "", low)
+            if letters in tight:
+                if rx.search(low):
+                    return word
+            if len(letters) >= 5 and mixed_tight.search(tight):
+                return word
+        return None
+
+
 class WarningWords(SealedStore):
     def __init__(
         self, path: str | None = None, audit: Any = None, memory_only: bool = False
@@ -150,7 +270,9 @@ class WarningWords(SealedStore):
         """path: SQLite file. memory_only=True: no file (a restart brings the starter list)."""
         if path is None:
             if not memory_only:
-                raise ValueError("warning words store: give a file (memory_only=True keeps nothing)")
+                raise ValueError(
+                    "warning words store: give a file (memory_only=True keeps nothing)"
+                )
             self._key, self._conn, self._seal = open_memory(_SCHEMA)
             created = True
         else:
@@ -183,7 +305,8 @@ class WarningWords(SealedStore):
     def _rows(db) -> list:
         """[key, word, remove_at, state] for every word."""
         return [
-            list(r) for r in db.execute("SELECT key, word, remove_at, state FROM words ORDER BY key")
+            list(r)
+            for r in db.execute("SELECT key, word, remove_at, state FROM words ORDER BY key")
         ]
 
     @staticmethod
@@ -240,7 +363,7 @@ class WarningWords(SealedStore):
         self._log(events)
         for _word, _rule, _reason, _ in events:
             finished(self.notify, "word_remove", _word, "in_force")
-        return rows
+        return rows  # pyright: ignore
 
     # ---- the guard's side -------------------------------------------------------------------
 
@@ -329,17 +452,18 @@ class WarningWords(SealedStore):
             found = next((r for r in rows if r[0] == key), None)
             if found is None:
                 raise WordError("This word is not on the list.")
-            if found[3] == "off":
+            if found[3] == "off":  # pyright: ignore
                 raise WordError("This word is already off.")
-            if found[2] is not None:
+            if found[2] is not None:  # pyright: ignore
                 raise WordError("A switch-off is already waiting for this word.")
             db.execute(
-                "UPDATE words SET remove_at = ? WHERE key = ?", (self.clock() + self.wait_seconds, key)
+                "UPDATE words SET remove_at = ? WHERE key = ?",
+                (self.clock() + self.wait_seconds, key),
             )
             self._save(db, version)
-        self._log([(found[1], "word_off_requested", REQUESTED, False)])
+        self._log([(found[1], "word_off_requested", REQUESTED, False)])  # pyright: ignore
         call_hook(self.notify, "word_remove")
-        return {"word": found[1], "seconds_left": int(self.wait_seconds)}
+        return {"word": found[1], "seconds_left": int(self.wait_seconds)}  # pyright: ignore
 
     def cancel(self, word: Any) -> dict[str, Any]:
         """Cancel a waiting switch-off."""
@@ -404,9 +528,9 @@ class WarningWords(SealedStore):
                 db.execute("UPDATE words SET remove_at = ? WHERE key = ?", (until, r[0]))
             if late:
                 self._save(db, version)
-        if late:
+        if late:  # pyright: ignore
             self._log([(r[1], "word_off_held", CHANGES_HELD, False) for r in late])
-        return len(late)
+        return len(late)  # pyright: ignore
 
     def close(self) -> None:
         with self._lock:

@@ -33,7 +33,16 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from orto.audit import open_audit, record_decision, register_reasons
-from orto.disguise import CUT, WHOLE, clean, glued, joined_pieces, plain_copies
+from orto.disguise import (
+    CUT,
+    WHOLE,
+    clean,
+    glued,
+    joined_pieces,
+    plain_copies,
+    run_copies,
+    tight_copies,
+)
 from orto.iban import IBAN_LENGTHS, drop_invisible, iban_spans_loose, iban_valid
 from orto.net_safety import is_internal_hostname, is_printable_ascii, is_safe_public_url
 from orto.own_secrets import RECENT as RECENT_TEXT, REGISTRY as OWN_SECRETS
@@ -217,6 +226,18 @@ def _flatten(value: Any, out: list[str], keys: list[tuple[str, Any]], depth: int
             out.append(repr(value))
     else:
         raise _Block("bad_arguments", "Arguments must be plain JSON values.", 0.5)
+
+
+def _only_values(texts: list[str], keys: list[tuple[str, Any]]) -> list[str]:
+    """The texts of _flatten() without the argument names. Each name is left out once: a
+    value that reads like a name (a piece "to" of something cut up) stays in."""
+    out, at = [], 0
+    for text in texts:
+        if at < len(keys) and text == keys[at][0]:
+            at += 1
+        else:
+            out.append(text)
+    return out
 
 
 def _str_values(value: Any) -> list[str]:
@@ -807,25 +828,25 @@ class AgentGuard:
             )
 
         key_names = {k for k, _ in keys}
-        views = _views(texts, [t for t in texts if t not in key_names], limit * 16)
+        views = _views(texts, _only_values(texts, keys), limit * 16)
         for view in views:
             for name, rx, why in self._patterns:
                 if rx.search(view):
                     raise _Block(name, f"Blocked: an argument {why}.")
 
-        values = [t for t in texts if t not in key_names]
-        self._local.copies = plain_copies(
-            [
-                "\n".join(values),
-                "\n".join(k for k in key_names if len(k) > 10),
-            ],
+        values = _only_values(texts, keys)
+        self._local.value_copies = plain_copies(
+            ["\n".join(values)],
             [
                 "".join(values),  # a value cut over arguments that follow each other
                 "".join(values[::-1]),
                 *glued(values),
             ],
         )
-        if self._local.copies.too_much:
+        # the names on their own: a warning word in a name ("invoice_number") is no message
+        names = plain_copies(["\n".join(k for k in key_names if len(k) > 10)])
+        self._local.copies = [*self._local.value_copies, *names]
+        if self._local.value_copies.too_much or names.too_much:
             raise _Block("arguments_too_large", "Arguments are too complex to check.", 0.5)
         goes_out = self._goes_out(tool)
         self._check_private_data(views, values, goes_out)
@@ -844,8 +865,7 @@ class AgentGuard:
             texts2: list[str] = []
             keys2: list[tuple[str, Any]] = []
             _flatten(rest, texts2, keys2)
-            names2 = {k for k, _ in keys2}
-            host_views = _views(texts2, [t for t in texts2 if t not in names2], limit * 16)
+            host_views = _views(texts2, _only_values(texts2, keys2), limit * 16)
         phones_ok = rule["kind"] != "shell"  # a command line is never read as a phone number
         for view in host_views:
             spans = phone_spans(view) if phones_ok and "+" in view else []
@@ -1015,9 +1035,9 @@ class AgentGuard:
 
     def _find_warning_word(self, values: list[str]) -> str | None:
         """The first of the owner's warning words (a starter list until the owner changes
-        it) found in the argument VALUES (not their names), also in the decoded and
-        normalized copies."""
-        from orto.job_card.warning_words import STARTER, find_word
+        it) found in the argument VALUES (not their names), also in disguise: decoded, turned
+        round, cut up, or cut over values that follow each other."""
+        from orto.job_card.warning_words import STARTER, HiddenWords, find_word
 
         words = list(STARTER)
         if self._words is not None:
@@ -1029,6 +1049,21 @@ class AgentGuard:
         views += [clean(html.unescape(v)) for v in views]  # look-alike letters, web codes
         for view in views:
             word = find_word(view, words)
+            if word is not None:
+                return word
+        hidden = HiddenWords(words)
+        # (also cut, or coded and then cut, over values that follow each other)
+        for copy, kind in [*self._local.value_copies, *run_copies(values)]:
+            word = hidden.find(copy, kind)
+            if word is not None:
+                return word
+        for short, copy in tight_copies(values):
+            word = hidden.decoded(short, copy)
+            if word is not None:
+                return word
+        for parts in joined_pieces(values):
+            whole = "".join(parts)
+            word = hidden.find(whole) if len(whole) <= 2000 else None
             if word is not None:
                 return word
         return None

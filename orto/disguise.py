@@ -345,6 +345,227 @@ def plain_copies(texts: list[str], glued_texts: list[str] | None = None) -> Copi
     return out
 
 
+_AROUND = 90  # characters looked at on each side of an "@"
+_SPOKEN = re.compile(
+    r"([\w.+-]{1,64})\s{0,3}([(\[{<]\s?(?:at|@)\s?[)\]}>]|\bat\b)\s{0,3}((?:[\w-]{1,63}\s{0,3}"
+    r"(?:[(\[{<]\s?(?:dot|\.)\s?[)\]}>]|\bdot\b|\.)\s{0,3}){1,4}[A-Za-z]{2,24})\b",
+    re.IGNORECASE,
+)
+
+
+_WHOLE_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,24}")
+_NORMAL = re.compile(
+    r"[\w+-]+(?:\.[\w+-]+)*@(?:[^\W_]+(?:-+[^\W_]+)*\.)+[^\W\d_]{2,24}(?![\w-])\.?"
+)
+_PIECE = re.compile(r"[\w.+@-]+")
+
+
+def _chain(text: str, spot: int, sep: str, size: int) -> list[str]:
+    """The longest row of pieces of `size` characters with `sep` between them that holds
+    text[spot]; the last piece may be shorter."""
+    step, best = size + len(sep), []
+    for first in range(spot, max(-1, spot - size), -1):
+        starts = [first]
+        while (
+            first >= step
+            and text[first - len(sep) : first] == sep
+            and _PIECE.fullmatch(text, first - step, first - len(sep))
+        ):
+            first -= step
+            starts.append(first)
+        starts = [s for s in starts if not s or not text[s - 1].isalnum()]
+        if not starts:
+            continue  # only the middle of a word
+        at, pieces = starts[-1], []
+        while text[at + size : at + step] == sep and _PIECE.fullmatch(text, at, at + size):
+            pieces.append(text[at : at + size])
+            at += step
+        last = _PIECE.match(text, at)
+        if last is not None and len(last.group()) <= size:
+            pieces.append(last.group())
+            at = last.end()
+        if at > spot and len(pieces) > len(best):
+            best = pieces
+    return best
+
+
+def whole_address(text: str) -> bool:
+    return _WHOLE_ADDRESS.fullmatch(text) is not None
+
+
+def cut_addresses(text: str) -> list[str]:
+    """Email addresses a person can still read but a program does not see: cut in pieces of
+    the same size ("eve@ evil .tes t", "e,v,e,@,...") or spelled out ("eve at evil dot
+    test"). Only what looks like a whole address (a dot and letters after the "@")."""
+    found = []
+    spot, seen = text.find("@"), 0
+    while spot != -1 and seen < 60:
+        seen += 1
+        begin = max(0, spot - _AROUND)
+        part = text[begin : spot + _AROUND]
+        plain = re.sub(r"[@.+]", "a", part)
+        for sep in {m.group() for m in _SEPARATOR.finditer(plain)} | {".", "-", "_"}:
+            for size in range(1, 13):
+                pieces = _chain(part, spot - begin, sep, size)
+                if sep.isspace() and len(pieces) < 5 and any(p.endswith(".") for p in pieces):
+                    continue  # "@Ann. It is ..." (loose_addresses looks at those)
+                # (not a normal address whose dots happen to stand at the same distance)
+                if len(pieces) >= (3 if size > 2 else 5) and not _NORMAL.fullmatch(
+                    sep.join(pieces)
+                ):
+                    found.append("".join(pieces))
+        spot = text.find("@", spot + 1)
+    for m in _SPOKEN.finditer(text[:200_000]):
+        rest = re.sub(r"[(\[{<]\s?(?:dot|\.)\s?[)\]}>]|\bdot\b", ".", m[3], flags=re.IGNORECASE)
+        if rest != m[3] or not m[2][0].isalpha():  # "at noon. Then" is a normal sentence
+            found.append(f"{m[1]}@" + re.sub(r"\s", "", rest))
+    return [a for a in dict.fromkeys(found) if _WHOLE_ADDRESS.fullmatch(a)]
+
+
+# website endings an address cut in odd places is looked for with (others need the same size)
+_ENDINGS = frozenset(
+    """
+com net org info biz io co app dev ai me us uk de nl fr es it eu ca au nz ie be at ch se no dk fi
+pt ru cn jp kr in br mx ar za tv xyz top online site shop store blog tech cloud page link click
+live news email support gov edu mil int ly gl gd cc ws su ua cz hu ro gr tr il sg hk tw my id ph
+th vn pro mobi lu li is ee lv lt sk si hr bg rs lol fun icu vip club space world life today one
+asia agency group ltd inc nu im am fm to gg la sh so tk ml ga cf gq pw test example""".split()
+)
+_ENGLISH = frozenset(
+    "it is in at be me no to am so us my id one today life live work la group help".split()
+)
+_CODE_END = re.compile(r"#x?[0-9a-fA-F]{2,5};?\s?$")
+_BIT = re.compile(r"[^\W_]+|[@.-]|[^\w@.-]+|_+")
+
+
+def loose_addresses(text: str) -> list[str]:
+    """Email addresses cut in pieces of any size ("ev e@e vil.co m"): what follows an "@"
+    that is not in a normal address, put together until it ends like a website."""
+    found = []
+    normal = [m.span() for m in _NORMAL.finditer(text)] if "@" in text else []
+    spot, seen = text.find("@"), 0
+    while spot != -1 and seen < 60:
+        seen += 1
+        at, spot = spot, text.find("@", spot + 1)
+        if any(a <= at < b for a, b in normal):
+            continue
+        before = re.search(r"([\w+-]+)([\W_]{0,12})$", text[max(0, at - 40) : at])
+        if before is None or _CODE_END.search(text[max(0, at - 9) : at]):
+            continue  # (web codes: there is a decoded copy as well)
+        host, sizes, gap, space, inside = "", [], False, False, False
+        words = True  # only normal spaces between its parts
+        before_dot, line, ends = False, False, 0  # a sign before the dot; dots that end a sentence
+        for m in _BIT.finditer(text, at + 1, at + 1 + _AROUND):
+            bit = m.group()
+            if bit == "@" or "://" in bit or bit.count("\n") > 3:
+                break
+            if bit == ".":
+                if host and host[-1] != ".":
+                    host += "."
+                    before_dot = gap
+                gap = space = False
+            elif not bit[0].isalnum():
+                gap, space = True, bit.isspace()
+                line = "\n" in bit
+                if not host:
+                    words = bit.isspace()
+                elif host[-1] != ".":
+                    after = text[m.end() : m.end() + 1]
+                    words &= bit == " " or after == "."
+            else:
+                if gap and host and host[-1] != ".":
+                    inside = True  # a cut in the middle of a name
+                sentence = space and host.endswith(".") and not before_dot
+                ends += sentence
+                big = bit[0].isupper() and max(sizes, default=0) > (4 if before_dot else 1)
+                if (
+                    before[2]
+                    and space
+                    and host.endswith(".")
+                    and (ends > 1 or big or line and inside and words and before[2][-1].isspace())
+                ):
+                    break  # normal sentences, not an address in pieces
+                if before[2] and re.fullmatch(r"[0-9]+\.[0-9]+", host):
+                    break  # "2 mugs @ 4.50 each"
+                host += bit.lower()
+                sizes.append(len(bit))
+                gap = space = False
+                name, _, ending = host.rpartition(".")
+                if not sentence:  # "evil.c.om": the ending itself is cut by dots
+                    parts = host.split(".")
+                    while len(parts) > 2 and len(parts[-1]) < 6 and len(parts[-2]) < 6:
+                        parts[-2:] = [parts[-2] + parts[-1]]
+                        if parts[-1] in _ENDINGS:
+                            name, ending = ".".join(parts[:-1]), parts[-1]
+                            break
+                if ending in _ENDINGS and any(c.isalpha() for c in name):
+                    # "@Ann, it is on its way. It ..." is a normal sentence
+                    detached = bool(before[2]) or inside
+                    if sentence and detached and (max(sizes) > 4 or ending in _ENGLISH):
+                        continue
+                    found.append(f"{before[1].lower()}@{host}")
+                    break
+    return found
+
+
+def blank_addresses(text: str) -> str:
+    """The text with a gap in the place of every normal address."""
+    return _NORMAL.sub(" \n\n\n\n ", text) if "@" in text else text
+
+
+def without_addresses(text: str) -> str:
+    """blank_addresses(), also for normal addresses in web codes, base64 and so on: the text
+    comes back decoded as far as was needed to see them."""
+    text = blank_addresses(text)
+    for _ in range(3):
+        for copy, how in plain_copies([text]):
+            if how == WHOLE and "@" in copy and _NORMAL.search(copy):
+                text = blank_addresses(copy)
+                break
+        else:
+            break
+    return text
+
+
+def runs(values: list[str], most: int = 60) -> list[str]:
+    """Values that follow each other put together exactly as they are, in their order and
+    the other way round; of a long value only its begin and its end (where a cut can be)."""
+    some = [v if len(v) <= 700 else v[:300] + "\n\n\n\n" + v[-300:] for v in values[:300]]
+    some = [v for v in some if v]
+    if len(some) < 2:
+        return []
+    out = some[:40]  # each on its own too: another value cannot get in the way
+    for order in (some, some[::-1]):
+        out.append("".join(order)[:20_000])
+        for count in range(2, PIECES + 1):
+            out += ["".join(order[i : i + count]) for i in range(len(order) - count + 1)][
+                : most // 6
+            ]
+    return list(dict.fromkeys(out))
+
+
+def run_copies(values: list[str]) -> Copies:
+    """plain_copies() of the runs(), a few at a time."""
+    out, texts = Copies(), runs(values)
+    for i in range(0, len(texts), 6):
+        some = plain_copies(texts[i : i + 6])
+        out += some
+        out.too_much |= some.too_much
+    return out
+
+
+def tight_copies(values: list[str]) -> list[tuple[str, str]]:
+    """[(text, decoded copy)] of the values without the signs a code can be cut up with
+    ("%69%6*e", "aW52 b2lj ZQ")."""
+    out = []
+    whole = "".join(v[:2000] for v in values[:40])[:8000]
+    for text in dict.fromkeys([*(v[:4000] for v in values[:20]), whole]):
+        short = re.sub(r"[\s*|,.()'\"~:<>\[\]{}_-]+", "", clean(text))
+        if short != text and len(short) >= 8:
+            out += [(short, c) for c, how in plain_copies([short]) if how == WHOLE and c != short]
+    return out
+
+
 def glued(values: list[str], most: int = 40) -> list[str]:
     """Values without a space that follow each other, put together: a coded value (base64,
     percent codes ...) cut in pieces can only be decoded as a whole."""

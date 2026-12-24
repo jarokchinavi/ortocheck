@@ -51,6 +51,7 @@ from .customer import (
     DEFAULT_FILE as SESSIONS_FILE,
     CustomerBlock,
     CustomerData,
+    all_addresses,
     arg_views,
     email_addresses,
     normalize_contact,
@@ -676,7 +677,8 @@ _EXTRA_WORDS = frozenset({
     "tip", "tips", "bonus", "gratuity", "surcharge", "extra", "topup", "fooi", "toeslag",
     "trinkgeld", "zuschlag", "pourboire", "propina", "due", "pay", "cash", "money", "fees",
     "shipping", "postage", "versand", "versandkosten", "verzendkosten", "verzending",
-    "livraison", "envio",
+    "livraison", "envio", "discount", "discounts", "korting", "rabatt", "remise", "descuento",
+    "rebate",
 })  # fmt: skip
 # how often the amount is paid: any other number than 1 makes it a different amount
 _TIMES_WORDS = frozenset({
@@ -1518,7 +1520,7 @@ class CardRules:
             return False
         if self._narrow.policy["tools"].get(tool, {}).get("kind") != "email":
             return False
-        found = email_addresses(arg_views(args)[0])
+        found = all_addresses(args)
         return bool(found) and found == {own}
 
     def _reply_elsewhere(self, args: Any, session_id: Any, contact: Any) -> bool:
@@ -1676,7 +1678,7 @@ class CardRules:
         card = self.card
         if not card.internal_addresses or self._narrow.policy["tools"][tool]["kind"] != "email":
             return True
-        for address in email_addresses(arg_views(args)[0]):
+        for address in all_addresses(args):
             if address is None:
                 return False
             if address in card.internal_addresses:

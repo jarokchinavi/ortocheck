@@ -256,8 +256,9 @@ class AccountStore(TxStore):
             self._key, self._conn, self._seal = open_memory(_SCHEMA)
         else:
             self._key, self._conn, _new, self._seal = open_sealed(
-                path, _SCHEMA, STORE_TAG, "dashboard account store", audit, "accounts"
-            )
+                path, _SCHEMA, STORE_TAG, "dashboard account store", audit, "accounts",
+                sealed_tables=("account",),
+            )  # fmt: skip
         self.path = path
         self.audit = audit
         self.clock = time.time
@@ -458,8 +459,10 @@ class AccountStore(TxStore):
 
     # ---- logins ------------------------------------------------------------------------
 
-    def _session_tag(self, key: str, stage: str, expires: float, tries: int) -> str:
-        data = json.dumps([key, stage, float(expires), int(tries)], separators=(",", ":"))
+    def _session_tag(self, key: str, stage: str, seen: float, expires: float, tries: int) -> str:
+        data = json.dumps(
+            [key, stage, float(seen), float(expires), int(tries)], separators=(",", ":")
+        )
         return hmac.new(self._sub("session-row"), data.encode(), hashlib.sha256).hexdigest()
 
     def _session_row(self, db, key: str) -> tuple | None:
@@ -471,16 +474,17 @@ class AccountStore(TxStore):
         if row is None:
             return None
         stage, seen, expires, tries, tag = row
-        if not hmac.compare_digest(str(tag), self._session_tag(key, stage, expires, tries)):
+        if not hmac.compare_digest(str(tag), self._session_tag(key, stage, seen, expires, tries)):
             LOGGER.warning("Dashboard: a login row was changed outside Orto; refused")
             self._drop_sid(db, key)
             return None
         return stage, seen, expires, tries
 
     def _set_tries(self, db, key: str, stage: str, expires: float, tries: int) -> None:
+        seen = db.execute("SELECT seen FROM sessions WHERE sid = ?", (key,)).fetchone()[0]
         db.execute(
             "UPDATE sessions SET tries = ?, tag = ? WHERE sid = ?",
-            (tries, self._session_tag(key, stage, expires, tries), key),
+            (tries, self._session_tag(key, stage, seen, expires, tries), key),
         )
 
     def _new_session(self, db, stage: str) -> str:
@@ -498,7 +502,7 @@ class AccountStore(TxStore):
         key, expires = self._hash("sid", sid), now + life
         db.execute(
             "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?)",
-            (key, stage, now, now, expires, self._session_tag(key, stage, expires, 0)),
+            (key, stage, now, now, expires, self._session_tag(key, stage, now, expires, 0)),
         )
         return sid
 
@@ -518,12 +522,15 @@ class AccountStore(TxStore):
             row = self._session_row(db, key)
             if row is None:
                 return None
-            stage, seen, expires, _tries = row
+            stage, seen, expires, tries = row
             if expires <= now or (stage == "full" and seen + IDLE_SECONDS <= now):
                 db.execute("DELETE FROM sessions WHERE sid = ?", (key,))
                 return None
             if touch and stage == "full":
-                db.execute("UPDATE sessions SET seen = ? WHERE sid = ?", (now, key))
+                db.execute(
+                    "UPDATE sessions SET seen = ?, tag = ? WHERE sid = ?",
+                    (now, self._session_tag(key, stage, now, expires, tries), key),
+                )
         return "second" if stage == "decoy" else stage  # pyright: ignore
 
     def csrf(self, sid: Any) -> str | None:
