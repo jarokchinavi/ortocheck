@@ -1061,6 +1061,9 @@ class AgentGuard:
             word = hidden.decoded(short, copy)
             if word is not None:
                 return word
+        word = hidden.deep(values)
+        if word is not None:
+            return word
         for parts in joined_pieces(values):
             whole = "".join(parts)
             word = hidden.find(whole) if len(whole) <= 2000 else None

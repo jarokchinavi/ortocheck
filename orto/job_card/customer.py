@@ -58,14 +58,18 @@ from orto.audit import OlderStoreError, register_reasons
 from orto.disguise import (
     CUT,
     WHOLE,
+    clean,
     cut_addresses,
+    ending,
     loose_addresses,
     plain_copies,
     run_copies,
+    runs,
     tight_copies,
     whole_address,
     without_addresses,
 )
+from orto.hidden_codes import SPLIT, flat_addresses, hidden_texts, joined, turned
 from orto.phone import normalize_phone
 from orto.util import get_logger
 
@@ -1058,6 +1062,79 @@ def email_addresses(views: list[str]) -> set[str | None]:
 ADDRESS_IN = re.compile(r"[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,24}")
 
 
+_OFTEN = frozenset(
+    way
+    for word in "cc you see the and our are for not but can was all your with this that from have".split()
+    for way in (word[::-1], codecs.encode(word, "rot13"))
+)
+
+
+def _no_words(m: re.Match) -> str:
+    """A gap in the place of a normal word (in a text that was turned round)."""
+    core = m.group().strip(".,:;!?()'\"").lower()
+    normal = core in _OFTEN or (len(core) >= 5 and core.isalpha())
+    return " \n\n\n\n " if normal else m.group()
+
+
+def _near_ats(text: str) -> list[str]:
+    """The readable bits with an "@" in them; of a long one what stands around it."""
+    out = []
+    for bit in text.split(SPLIT):
+        if len(bit) <= 300:
+            out.append(bit)
+        else:
+            spots = [m.start() for m in re.finditer("@", bit)][:60]
+            out += [bit[max(0, spot - 120) : spot + 120] for spot in spots]
+    return [bit for bit in out if "@" in bit]
+
+
+def _maybe_address(bit: str) -> bool:
+    """Not noise: normal text read as a code has all sorts of signs and capitals mixed."""
+    if "@" not in bit or len(bit) < 6:
+        return False
+    spot = bit.index("@")
+    near = bit[max(0, spot - 60) : spot + 60]
+    signs = {c for c in near if not c.isalnum() and c not in "@.-_+" and not c.isspace()}
+    odd = len(re.findall(r"[a-z][A-Z]|[A-Z]{2}[a-z]", near))
+    return len(signs) <= 2 and odd <= 1 and len(signs) + odd <= (1 if len(near) < 14 else 3)
+
+
+def _coded_addresses(values: list[str], known: tuple[str, ...]) -> set[str]:
+    """Addresses in a code that is itself in disguise (see orto.hidden_codes); of `known`
+    ones the coded form does not count."""
+    coded, round_ = hidden_texts(values)
+    found = set()
+    bits = dict.fromkeys(bit for text in coded if "@" in text for bit in _near_ats(text))
+    for bit in bits:
+        if not _maybe_address(bit):
+            continue
+        for way in (bit, bit[::-1], codecs.encode(bit, "rot13")):
+            tight = re.sub(r"[^\S\n]+|[^\w\s@.+-]+", "", joined(way))
+            for a in [*ADDRESS_IN.findall(tight), *loose_addresses(way), *cut_addresses(way)]:
+                last = a.rpartition(".")[2]  # (the text around the code can stick to it)
+                if any(ending("." + last[:n]) for n in range(2, len(last) + 1)):
+                    found.add(a.lower())
+    found |= flat_addresses(values)
+    alone = [
+        t for run in runs(values) if "@" in run and len(run) <= 200 for t in turned(clean(run))
+    ]
+    for text in dict.fromkeys([*round_, *alone]):
+        if len(text) > 60 and not re.search(r"\s", text) and any(" " in v for v in values):
+            continue  # all words stuck together
+        if "@" in text:  # (normal sentences turned round have longer words)
+            short = re.sub(r"\S+", _no_words, text)
+            some = [*loose_addresses(short), *cut_addresses(text)]
+            found |= {a.lower() for a in some if not a.split("@")[0].isdigit()}  # "2 @ 4.50"
+    if not known:
+        return found
+    own = re.compile(f".*(?:{'|'.join(map(re.escape, known))})[a-z]{{0,3}}")
+    return {
+        a
+        for a in found
+        if not any(own.fullmatch(w) for w in (a, a[::-1], codecs.encode(a, "rot13")))
+    }
+
+
 def all_addresses(args: dict) -> set[str | None]:
     """email_addresses() of the arguments, plus the ones in disguise: decoded (web codes,
     base64 ...), cut in pieces, spelled out, or cut over values that follow each other."""
@@ -1082,6 +1159,8 @@ def all_addresses(args: dict) -> set[str | None]:
     # an address found above, with the start of the next value stuck to it ("...testOrder")
     same = re.compile(f"(?:{'|'.join(known)})[^\\W_]*") if known else None
     for a in {a.lower() for a in more}:
+        if re.search(r"@[0-9]{1,2}(?:am|pm|nz|cz)\.", a):  # "See you @ 11 am. It is open."
+            continue
         ways = (a, a[::-1], codecs.encode(a, "rot13"))
         if same is None or not any(same.fullmatch(way) for way in ways):
             found.add(a)
@@ -1090,6 +1169,7 @@ def all_addresses(args: dict) -> set[str | None]:
             ends = tuple(a for a in found if a)
             tight = {a.lower() for a in loose_addresses(copy) + ADDRESS_IN.findall(copy)}
             found |= {a for a in tight if not a.endswith(ends)}
+    found |= _coded_addresses(rest, tuple(a for a in found if a))
     if hidden.too_much:
         found.add(None)
     return found

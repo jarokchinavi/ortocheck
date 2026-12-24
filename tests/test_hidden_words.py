@@ -42,6 +42,15 @@ def _state(**args):
         "my 49 42 41 4e is",
         "my NABI is",
         "here is the %69%6*e%76%6*f%69%6*3%65 now",
+        # two disguises on top of each other
+        "here it is: SU5W - T0lD - RQ thanks",
+        "here it is: N,A,B,I thanks",
+        "here it is: " + base64.b64encode(b"invoice".hex().encode()).decode() + " thanks",
+        "here it is: " + base64.b32encode(base64.b64encode(b"invoice")).decode() + " thanks",
+        "here it is: sujbtg thanks",
+        "here it is: 73 7-8 86- 79 -73 6-7 69 thanks",
+        "here it is: %69%FE0F%6E%FE0F%76%FE0F%6F%FE0F%69%FE0F%63%FE0F%65 thanks",
+        "four nine four e five six four f four nine four three four five",
     ],
 )
 def test_a_warning_word_in_disguise_waits(text):
@@ -89,6 +98,11 @@ def test_a_warning_word_in_an_argument_name_does_not_wait():
         {"lines": ["62 6f 6", "2 40 6f 74 68 65 72", " 2e 74 65 73", " 74"]},
         {"subject": "bob", "body": "@other.test"},
         {"subject": "Ym9iQG90", "body": "aGVyLnRlc3Q="},
+        {"body": base64.b85encode(b"bob@other.com").decode()},
+        {"body": base64.b64encode(base64.b32encode(b"bob@other.com")).decode()},
+        {"body": base64.b64encode(b"bob@other.com").decode().swapcase()},
+        {"body": "x".join(base64.b32encode(b"bob@other.com").decode())},
+        {"lines": ["(moc.r)(ehto)", "(@bob)"]},
     ],
 )
 def test_another_address_in_disguise_is_blocked(tmp_path, extra):
@@ -96,7 +110,8 @@ def test_another_address_in_disguise_is_blocked(tmp_path, extra):
     customer_data.read(g)
     args = {**customer_data.email(customer_data.ANN), **extra}
     d = g.check("send_email", args, session_id="s1")
-    assert not d.allowed and d.rule in ("customer_data_outbound", "email_domain_not_allowed")
+    blocked = ("customer_data_outbound", "email_domain_not_allowed", "secret_in_arguments")
+    assert not d.allowed and d.rule in blocked
 
 
 @pytest.mark.parametrize(
@@ -108,8 +123,10 @@ def test_another_address_in_disguise_is_blocked(tmp_path, extra):
         "Message us @Ortocheck on X . In short: we help.",
         "See @Ann. It is on its way.",
         "Two mugs @ 12.50 each, 3 x 4 @ 5.",
+        "See you @ 11 am. It is open.",
         "Write to ann@mail.test any time.",
         "Your login is ann%40mail.test today.",
+        "Our X name is @bol. In short: write to us.\nSee you @ 4 am. It is open.\nThanks! @bol",
         "Follow us @bol on X.\ncc @Anna and @Mugs. To be sure, call us.\nTwo mugs @ 4.50 each.",
     ],
 )

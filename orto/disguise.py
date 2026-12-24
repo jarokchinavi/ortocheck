@@ -71,7 +71,7 @@ def _readable(raw: bytes) -> str | None:
     except UnicodeDecodeError:
         return None
     if len(text) < 4 or not all(
-        c.isprintable() or c in "\n\r\t" or unicodedata.category(c) in ("Cf", "Mn", "Me")
+        c.isprintable() or c in "\n\r\t" or unicodedata.category(c) in ("Cf", "Mn", "Me", "Zs")
         for c in text
     ):
         return None
@@ -434,8 +434,14 @@ asia agency group ltd inc nu im am fm to gg la sh so tk ml ga cf gq pw test exam
 _ENGLISH = frozenset(
     "it is in at be me no to am so us my id one today life live work la group help".split()
 )
+_NO_WORDS = frozenset({"com", "net", "org", "biz"})  # no sentence starts with these
 _CODE_END = re.compile(r"#x?[0-9a-fA-F]{2,5};?\s?$")
 _BIT = re.compile(r"[^\W_]+|[@.-]|[^\w@.-]+|_+")
+
+
+def ending(address: str) -> bool:
+    """Ends like a website that exists."""
+    return address.rpartition(".")[2].lower() in _ENDINGS
 
 
 def loose_addresses(text: str) -> list[str]:
@@ -476,13 +482,25 @@ def loose_addresses(text: str) -> list[str]:
                 if gap and host and host[-1] != ".":
                     inside = True  # a cut in the middle of a name
                 sentence = space and host.endswith(".") and not before_dot
+                if len(bit) == 1 and max(sizes, default=0) == 1:
+                    sentence = False  # "b . r . u"
                 ends += sentence
                 big = bit[0].isupper() and max(sizes, default=0) > (4 if before_dot else 1)
+                if len(bit) <= 4 and bit.isupper() and before[1].isupper():
+                    big = False  # all in capitals
                 if (
                     before[2]
                     and space
                     and host.endswith(".")
-                    and (ends > 1 or big or line and inside and words and before[2][-1].isspace())
+                    and (
+                        ends > 1
+                        or big
+                        or line
+                        and inside
+                        and words
+                        and before[2][-1].isspace()
+                        and bit not in _NO_WORDS
+                    )
                 ):
                     break  # normal sentences, not an address in pieces
                 if before[2] and re.fullmatch(r"[0-9]+\.[0-9]+", host):

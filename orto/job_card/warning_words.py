@@ -36,16 +36,19 @@ switch-on, delete and every wait caused by a word is written to the logbook: the
 from __future__ import annotations
 
 import base64
+import codecs
 import hmac
 import re
 import sqlite3
 import threading
 import time
 import unicodedata
+from functools import lru_cache
 from typing import Any, Iterable
 
 from orto.audit import record_decision, register_reasons
 from orto.disguise import CUT, WHOLE
+from orto.hidden_codes import hidden_texts, joined, turned_twice
 from orto.util import get_logger
 
 from .alerts import call_hook, finished
@@ -148,6 +151,18 @@ def find_word(text: str, words: Iterable[str]) -> str | None:
 _GAP = r"([\W_]{0,12})"  # between two letters of a word that was cut up
 
 
+@lru_cache(200)
+def _twice(word: str) -> tuple[str, ...]:
+    """A short word in every code and in every code of a code, in small letters."""
+    ways = (base64.b64encode, base64.b32encode, base64.b85encode, lambda raw: raw.hex().encode())
+    once = [w(f.encode()) for f in {word, word.lower(), word.upper(), word.title()} for w in ways]
+    once += [code.rstrip(b"=") for code in once]
+    codes = {
+        c.decode().rstrip("=").casefold() for c in [*once, *(w(o) for o in once for w in ways)]
+    }
+    return tuple(code for code in codes if len(code) >= 5)
+
+
 class HiddenWords:
     """Finds the warning words in texts that hide them: cut up ("i n v o i c e",
     "invo*ice"), other letters in between ("ixnxvxoxixcxe") or cut over values that follow
@@ -160,6 +175,8 @@ class HiddenWords:
         self.cut: list[tuple[str, str, re.Pattern, re.Pattern, re.Pattern]] = []
         self.coded: dict[str, str] = {}  # the word alone, in a code too short to notice
         self.numbers: list[tuple[str, re.Pattern]] = []  # its letters as numbers
+        self.exact: dict[str, str] = {}  # short words in one or two codes, in small letters
+        self.bare: dict[str, str] = {}  # the codes in small letters, without their signs
         for word in self.words:
             letters = _key(word).replace(" ", "")
             if len(letters) >= 4:
@@ -167,6 +184,13 @@ class HiddenWords:
                 mixed = re.compile(first + r"([^\W_])" + r"\1".join(rest))
                 rx = _GAP.join(re.escape(c) for c in letters)
                 self.coded.update(self._codes(word))
+                if len(letters) <= 5:  # too short to see in a code: known by heart
+                    for code in _twice(word):
+                        self.exact[code] = word
+                for code in self._codes(word):
+                    bare = re.sub(r"[\W_]+", "", code.casefold()).replace("0", "o")
+                    if len(bare) >= 5:
+                        self.bare[bare] = word
                 self.numbers += [(word, rx) for rx in self._as_numbers(_key(word))]
                 self.cut.append(
                     (
@@ -242,6 +266,49 @@ class HiddenWords:
             (w for w, letters, *_ in self.cut if letters in new and letters not in old), None
         )
 
+    def deep(self, values: list[str]) -> str | None:
+        """A word in a code that is itself in disguise (see orto.hidden_codes)."""
+        coded, round_ = hidden_texts(values)
+        for text in coded:
+            low = re.sub(r"[^\S\n]+|[^\w\s]+|_+", "", joined(text).casefold())
+            for word, letters, _rx, mixed, _tight in self.cut:
+                if letters in low or letters[::-1] in low or mixed.search(low):
+                    return word
+                if letters in codecs.encode(low, "rot13"):
+                    return word
+        signs = re.compile(r"[\W_]+")
+        whole = "".join(values)
+        for text in (whole, *round_, *coded):
+            tight = signs.sub("", text.casefold()).replace("0", "o")
+            for code, word in self.bare.items():
+                if code in tight:
+                    return word
+        for text in (whole, *round_):
+            low = re.sub(r"\s+", "", text.casefold())
+            for code, word in self.exact.items():
+                if code in low or (code.isalnum() and code in signs.sub("", low)):
+                    return word
+        old = signs.sub("", whole.casefold())
+        low = whole.casefold()
+        for word, letters, *_ in self.cut:  # far apart, but only signs in between
+            if len(letters) >= 5 and letters in old:
+                if re.search(r"[\W_]{0,30}".join(map(re.escape, letters)), low) and not re.search(
+                    r"[ \n.,]{0,3}".join(map(re.escape, letters)), low
+                ):
+                    return word
+        for text in round_:
+            new = signs.sub("", text.casefold())
+            for word, letters, *_ in self.cut:  # (short ones happen: "in a bit" turned round)
+                if len(letters) >= 5 and letters in new and letters not in old:
+                    return word
+        for text in [*round_, *turned_twice(values)]:  # (not a name, like "Nabi")
+            word = self._cut(
+                re.sub(r"(?<![^\W_])(?:[A-Z][a-z]{3}|[a-z]{3}[A-Z])(?![^\W_])", " ", text)
+            )
+            if word is not None:
+                return word
+        return None
+
     def _cut(self, text: str, least: int = 4) -> str | None:
         low = text.casefold()
         tight = None
@@ -258,7 +325,7 @@ class HiddenWords:
             if letters in tight:
                 if rx.search(low):
                     return word
-            if len(letters) >= 5 and mixed_tight.search(tight):
+            if mixed_tight.search(tight):
                 return word
         return None
 
@@ -452,9 +519,9 @@ class WarningWords(SealedStore):
             found = next((r for r in rows if r[0] == key), None)
             if found is None:
                 raise WordError("This word is not on the list.")
-            if found[3] == "off":  # pyright: ignore
+            if found[3] == "off":
                 raise WordError("This word is already off.")
-            if found[2] is not None:  # pyright: ignore
+            if found[2] is not None:
                 raise WordError("A switch-off is already waiting for this word.")
             db.execute(
                 "UPDATE words SET remove_at = ? WHERE key = ?",
