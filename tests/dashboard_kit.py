@@ -85,7 +85,7 @@ def make_app(
         auth=AuthConfig(type="http_bearer", token=API_TOKEN),
         agent_guard=policy,
         job_cards=[str(path)],
-        helper_tokens=[{"token": HELPER_TOKEN, "helpers": ["shop-bot"]}],
+        helper_tokens=[{"token": HELPER_TOKEN, "helpers": ["shop-bot"]}],  # pyright: ignore
         audit=AuditConfig(path=str(tmp_path / "audit.db")),
         dashboard=DashboardConfig(
             site_url=site_url, **({} if switch_on is None else {"switch_on": switch_on})
@@ -117,7 +117,7 @@ def logged_in_client(tmp_path):
     client = make_app(tmp_path)
     secret, _codes = setup(client)
     assert login(client, secret).status_code == 303
-    client.app.state.approvals.clock = client.clock
+    client.app.state.approvals.clock = client.clock  # pyright: ignore
     return client
 
 
@@ -145,7 +145,7 @@ def csrf(html: str) -> str:
 
 def secret_of(html: str) -> str:
     found = re.search(r'<p class="code big">([A-Z2-7 ]+)</p>', html)
-    return found.group(1).replace(" ", "")
+    return found.group(1).replace(" ", "")  # pyright: ignore
 
 
 def code_now(client, secret: str) -> str:

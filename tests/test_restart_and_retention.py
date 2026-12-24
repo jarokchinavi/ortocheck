@@ -291,7 +291,7 @@ def test_a_plain_named_action_with_an_amount_is_money(tmp_path):
     d = g.check("update_ticket", {"ticket": "T-1", "amount": "30", "currency": "EUR"})
     assert d.state == "waiting" and d.rule == "waiting_for_person"  # never "without asking"
     assert (
-        "Money action update_ticket of 30.00 EUR" in g._card_rules.approvals.pending()[0]["summary"]
+        "Money action update_ticket of 30.00 EUR" in g._card_rules.approvals.pending()[0]["summary"]  # pyright: ignore
     )
     d = g.check("update_ticket", {"ticket": "T-1", "amount": "300", "currency": "EUR"})
     assert d.state == "blocked" and d.rule == "money_per_action_limit"  # hard limits too
@@ -307,9 +307,9 @@ def test_a_yes_for_an_amount_found_by_value_still_counts_for_the_day(tmp_path):
     g = _guard(tmp_path, MONEY)
     args = {"ticket": "T-2", "amount": "30", "currency": "EUR"}
     aid = g.check("update_ticket", args).approval_id
-    g._card_rules.approvals.answer(aid, True)
+    g._card_rules.approvals.answer(aid, True)  # pyright: ignore
     assert g.check("update_ticket", args, approval_id=aid).allowed
-    assert g._card_rules.store.total("shop-bot", "EUR") == 3000
+    assert g._card_rules.store.total("shop-bot", "EUR") == 3000  # pyright: ignore
 
 
 @pytest.mark.parametrize("mode", ["enforce", "trial"])
@@ -457,7 +457,7 @@ def test_retention_follows_the_config(tmp_path):
     from orto.audit import open_audit
 
     log = open_audit({"path": str(tmp_path / "a.db"), "retention_days": 30, "important_days": 200})
-    assert (log.retention_days, log.important_days) == (30, 200)
+    assert (log.retention_days, log.important_days) == (30, 200)  # pyright: ignore
 
 
 def test_monthly_summary_is_sealed_kept_and_readable(tmp_path, monkeypatch, capsys):

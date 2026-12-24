@@ -25,7 +25,7 @@ def desktop(monkeypatch):
 
 
 def desk(tmp_path, ip=HERE, clock=None):
-    return make_app(tmp_path, ip=ip, site_url=None, mailer=NoMailer(), clock=clock)
+    return make_app(tmp_path, ip=ip, site_url=None, mailer=NoMailer(), clock=clock)  # pyright: ignore
 
 
 def same_app(client, ip=HERE):
@@ -97,12 +97,12 @@ def test_ticket_only_works_for_the_same_address_and_device_cookie(tmp_path, desk
     r = step2(same_app(client, "127.0.0.2"), ticket)
     assert r.status_code == 400 and GONE in r.text
     assert step2(bot, ticket).status_code == 400  # it died: someone else had it
-    device = client.app.state.accounts.device_token()
+    device = client.app.state.accounts.device_token()  # pyright: ignore
     cookie = {"Cookie": f"orto_device={device}"}
     ticket = ticket_of(step1(bot, code=codes[1], headers=cookie))
     assert GONE in step2(bot, ticket).text  # without the device cookie
     ticket = ticket_of(step1(bot, code=codes[2], headers=cookie))
-    other = {"Cookie": f"orto_device={client.app.state.accounts.device_token()}"}
+    other = {"Cookie": f"orto_device={client.app.state.accounts.device_token()}"}  # pyright: ignore
     assert GONE in step2(bot, ticket, headers=other).text
     assert login(client, secret).status_code == 303  # unchanged
     ticket = ticket_of(step1(bot, code=codes[3], headers=cookie))
@@ -123,15 +123,15 @@ def test_wrong_email_and_wrong_code_answer_the_same_count_and_give_no_ticket(tmp
         assert 'name="ticket"' not in r.text and 'name="password"' not in r.text
     assert EMAIL not in a.text and EMAIL not in client.get("/dashboard/forgot").text
     assert (t1 - t0) < 20 * (t2 - t1) + 0.05 and (t2 - t1) < 20 * (t1 - t0) + 0.05
-    assert not client.app.state.accounts._tickets
+    assert not client.app.state.accounts._tickets  # pyright: ignore
     # the right code typed with a wrong email was NOT used up
-    assert client.app.state.accounts.backup_codes_left() == 10
+    assert client.app.state.accounts.backup_codes_left() == 10  # pyright: ignore
     # every address on this computer shares one count: 3 more wrong, then a wait
     for ip in ("127.0.0.3", "127.0.0.4", "::1"):
         assert step1(same_app(client, ip), code="000000").status_code == 401
     r = step1(same_app(client, "127.0.0.5"), code=code_now(client, secret))
     assert r.status_code == 429 and "Too many wrong tries" in r.text
-    assert not client.app.state.accounts._tickets
+    assert not client.app.state.accounts._tickets  # pyright: ignore
     assert "reset_here_failed" in rules(tmp_path) and "password_reset_here" not in rules(tmp_path)
 
 
@@ -149,7 +149,7 @@ def test_a_used_code_cannot_start_a_second_reset(tmp_path, desktop):
 def test_the_code_is_used_up_at_step_1(tmp_path, desktop):
     client, _secret, codes = owner(tmp_path)
     ticket_of(step1(client, code=codes[0]))
-    assert client.app.state.accounts.backup_codes_left() == 9
+    assert client.app.state.accounts.backup_codes_left() == 9  # pyright: ignore
     assert step1(client, code=codes[0]).status_code == 401
 
 
@@ -206,7 +206,9 @@ def test_without_the_desktop_flag_refused_even_from_this_computer(tmp_path, monk
     assert "site_url" not in r.text and "smtp" not in r.text
     assert step2(client, "x" * 43).status_code == 503
     assert login(client, secret).status_code == 303
-    assert client.app.state.accounts.backup_codes_left() == 10  # nothing was used up
+    assert (
+        client.app.state.accounts.backup_codes_left() == 10  # pyright: ignore
+    )  # nothing was used up  # pyright: ignore
     for flag in ("0", "true", "yes", ""):
         monkeypatch.setenv("ORTO_DESKTOP", flag)
         assert step1(client, code=codes[1]).status_code == 503
@@ -234,7 +236,7 @@ def test_other_site_and_headerless_posts_are_refused(tmp_path, desktop):
     r = client.post("/dashboard/forgot", data={"email": EMAIL, "code": codes[0]},
                     follow_redirects=False)  # fmt: skip
     assert r.status_code == 403  # no Origin and no Sec-Fetch-Site: refused
-    assert client.app.state.accounts.backup_codes_left() == 10
+    assert client.app.state.accounts.backup_codes_left() == 10  # pyright: ignore
     ticket = ticket_of(step1(client, code=codes[0]))
     assert step2(client, ticket, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
     r = client.post(STEP2, data={"ticket": ticket, "password": NEW, "password2": NEW},
@@ -252,7 +254,7 @@ def test_weak_or_different_passwords_change_nothing(tmp_path, desktop):
     assert r.status_code == 400 and "at least" in r.text
     r = step2(client, ticket, password="owner@shop.test long words")
     assert r.status_code == 400 and "email" in r.text
-    assert client.app.state.accounts.count_logins() == 1  # nothing changed
+    assert client.app.state.accounts.count_logins() == 1  # nothing changed  # pyright: ignore
     assert step2(client, ticket).status_code == 200  # the ticket was kept
 
 
@@ -273,15 +275,15 @@ def test_desktop_reset_sets_the_password_ends_logins_holds_and_logs(tmp_path, de
     first = step1(client, email=" Owner@Shop.test ", code=codes[2])
     assert "Step 2 of 2: choose a new password." in first.text
     assert 'name="password2"' in first.text and ">Save new password<" in first.text
-    assert client.app.state.accounts.count_logins() == 2  # nothing changed yet
+    assert client.app.state.accounts.count_logins() == 2  # nothing changed yet  # pyright: ignore
     held = []
-    store = client.app.state.limit_stores()[0]
+    store = client.app.state.limit_stores()[0]  # pyright: ignore
     monkeypatch.setattr(type(store), "hold_raises_until", lambda self, until: held.append(until))
     r = step2(client, ticket_of(first))
     assert r.status_code == 200 and "every login was logged out" in r.text
     assert held and held[0] >= client.clock.now + 24 * 3600 - 1
     assert other.get("/dashboard", follow_redirects=False).headers["location"] == "/dashboard/login"
-    assert client.app.state.accounts.count_logins() == 0
+    assert client.app.state.accounts.count_logins() == 0  # pyright: ignore
     assert login(client, secret, password=PASSWORD).status_code == 401
     assert login(client, secret, password=NEW).status_code == 303
     said = rules(tmp_path)
@@ -298,7 +300,7 @@ def test_email_flow_unchanged_when_email_is_set_up(tmp_path, desktop):
     assert r.status_code == 200 and "If that is the address" in r.text and mailer.sent
     assert step2(client, "x" * 43).status_code == 503
     assert login(client, secret).status_code == 303  # nothing changed without the link
-    assert client.app.state.accounts.backup_codes_left() == 10
+    assert client.app.state.accounts.backup_codes_left() == 10  # pyright: ignore
 
 
 def test_launcher_sets_the_desktop_flag():

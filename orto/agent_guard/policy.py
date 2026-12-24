@@ -168,7 +168,9 @@ SAFE_NAME_EXACT = frozenset({
     "tokencount", "author", "authors",
 })  # fmt: skip
 # A run of digits that may be split by any separator (space, NBSP, dot, dash, _ , / newline).
-CARD_RUN = re.compile(r"\d(?:[\s._\-/\u00a0\u2007\u202f\u2010-\u2015\u2212,:;|\u00b7]{0,3}\d){12,40}")
+CARD_RUN = re.compile(
+    r"\d(?:[\s._\-/\u00a0\u2007\u202f\u2010-\u2015\u2212,:;|\u00b7]{0,3}\d){12,40}"
+)
 
 
 def _check_str_list(name: str, value: Any) -> None:

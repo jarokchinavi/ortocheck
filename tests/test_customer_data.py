@@ -117,7 +117,7 @@ def test_internal_addresses_ok_and_other_outbound_kinds(tmp_path):
 
 def test_customer_without_contact_gets_only_internal(tmp_path):
     g = make_guard(tmp_path)
-    assert read(g, contact=None).allowed
+    assert read(g, contact=None).allowed  # pyright: ignore
     assert send(g, ANN).rule == OUT
     assert read(g, contact=ANN).allowed  # contact added later from your own records
     assert send(g, ANN).allowed
@@ -135,7 +135,7 @@ def test_two_customers_only_internal(tmp_path):
     assert send(g, "team@shop.test").allowed
     # many customers: still internal only
     for n in range(3, 10):
-        read(g, customer=f"cust-{n}", contact=None)
+        read(g, customer=f"cust-{n}", contact=None)  # pyright: ignore
     assert send(g, ANN).rule == OUT and send(g, "team@shop.test").allowed
 
 
@@ -169,15 +169,15 @@ def test_trial_mode_blocks_for_real_and_critical_still_blocks(tmp_path):
 
 def test_session_cap_and_timeout(tmp_path):
     g = make_guard(tmp_path)
-    store = g._card_rules.customers
+    store = g._card_rules.customers  # pyright: ignore
     now = [1000.0]
-    store.clock = lambda: now[0]
-    store.max_sessions = 2
+    store.clock = lambda: now[0]  # pyright: ignore
+    store.max_sessions = 2  # pyright: ignore
     assert read(g, session="a").allowed and read(g, session="b").allowed
     d = read(g, session="c")  # full: a new session cannot read; a/b are never dropped early
     assert d.rule == "customer_data_busy"
     assert send(g, BOB, session="a").rule == OUT
-    now[0] += store.session_seconds - 1
+    now[0] += store.session_seconds - 1  # pyright: ignore
     assert read(g, session="a").allowed  # use keeps "a" alive
     now[0] += 2  # "b" is now past its time-out, "a" is not
     assert read(g, session="c").allowed
@@ -187,9 +187,9 @@ def test_session_cap_and_timeout(tmp_path):
     assert send(g, "team@shop.test", session="b").allowed
     assert read(g, session="b", contact=ANN).allowed and send(g, ANN, session="b").rule == OUT
     assert send(g, BOB, session="never-seen").allowed  # an unknown id starts fresh
-    store.max_sessions = 10
+    store.max_sessions = 10  # pyright: ignore
     read(g, session="z")
-    now[0] += store.session_seconds + 1
+    now[0] += store.session_seconds + 1  # pyright: ignore
     send(g, BOB, session="other")  # any check forgets expired sessions, leaving the mark
     now[0] += 31 * 24 * 3600  # tainted marks end after 30 days
     assert send(g, BOB, session="z").allowed
@@ -212,7 +212,7 @@ def test_threads_share_one_store_safely(tmp_path):
         t.start()
     for t in threads:
         t.join()
-    assert not errors and g._card_rules.customers.count_sessions() == 160
+    assert not errors and g._card_rules.customers.count_sessions() == 160  # pyright: ignore
 
 
 def test_logbook_keeps_customer_hash_not_raw(tmp_path):
@@ -263,7 +263,7 @@ def make_app(tmp_path):
         auth=AuthConfig(type="http_bearer", token=API_TOKEN),
         agent_guard=BASE,
         job_cards=[str(path)],
-        helper_tokens=[{"token": HELPER_TOKEN, "helpers": ["support-bot"]}],
+        helper_tokens=[{"token": HELPER_TOKEN, "helpers": ["support-bot"]}],  # pyright: ignore
         audit=AuditConfig(path=str(tmp_path / "audit.db")),
     )
     app = FastAPI()
@@ -367,7 +367,7 @@ def test_internal_addresses_are_exact_never_the_domain(tmp_path):
     assert card.internal_addresses == ["owner.shop@gmail.com", "desk@mail.test"]
     g = AgentGuard(base, job_card=card)
     read(g, customer="a", contact=ANN)
-    read(g, customer="b", contact=None)  # two customers: internal only
+    read(g, customer="b", contact=None)  # two customers: internal only  # pyright: ignore
     assert send(g, "owner.shop@gmail.com").allowed
     assert send(g, "OWNER.SHOP@gmail.com").allowed
     assert send(g, "desk@mail.test").allowed
@@ -442,11 +442,11 @@ def test_sessions_survive_a_restart(tmp_path):
     assert send(g2, ANN, session="chat-raw-77").allowed  # contact matched by keyed hash
     assert send(g2, ANN, session="mixed-raw").rule == OUT
     # expired before the restart: still tainted after it
-    store = g2._card_rules.customers
-    store.clock = lambda: 4_000_000_000.0
+    store = g2._card_rules.customers  # pyright: ignore
+    store.clock = lambda: 4_000_000_000.0  # pyright: ignore
     send(g2, "team@shop.test", session="other")
     g3 = AgentGuard(BASE, job_card=card, session_store=db)
-    g3._card_rules.customers.clock = lambda: 4_000_000_001.0
+    g3._card_rules.customers.clock = lambda: 4_000_000_001.0  # pyright: ignore
     assert send(g3, BOB, session="chat-raw-77").rule == OUT
     raw = b"".join(p.read_bytes() for p in tmp_path.iterdir())
     for value in (b"chat-raw-77", b"cust-raw-42", ANN.encode(), b"mixed-raw", b"support-bot"):
@@ -504,7 +504,7 @@ def test_session_store_never_resets_by_itself(tmp_path, monkeypatch, damage):
     db = str(tmp_path / "s.db")
     g = _store_guard(db)
     read(g, session="chat1")
-    g._card_rules.customers._conn.close()
+    g._card_rules.customers._conn.close()  # pyright: ignore
     if damage == "delete db":
         os.remove(db)
     elif damage == "empty db":

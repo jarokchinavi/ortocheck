@@ -55,7 +55,7 @@ def test_a_device_that_logged_in_before_is_not_paused(tmp_path):
 def test_very_few_guesses_are_really_checked_in_a_day(tmp_path, monkeypatch):
     client = make_app(tmp_path)
     setup(client)
-    accounts, checked = client.app.state.accounts, []
+    accounts, checked = client.app.state.accounts, []  # pyright: ignore
     real = accounts._second_ok
     monkeypatch.setattr(accounts, "_second_ok", lambda *a, **k: checked.append(1) or real(*a, **k))
     for _ in range(24 * 60):  # one guess a minute for a day

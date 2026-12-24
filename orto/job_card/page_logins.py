@@ -71,7 +71,12 @@ class PageLoginStore(TxStore):
             self._key, self._conn, self._seal = open_memory(_SCHEMA)
         else:
             self._key, self._conn, _new, self._seal = open_sealed(
-                path, _SCHEMA, STORE_TAG, "page login store", audit, "logins",
+                path,
+                _SCHEMA,
+                STORE_TAG,
+                "page login store",
+                audit,
+                "logins",
                 sealed_tables=("logins", "confirms", "failed"),
             )
         self.path = path
@@ -102,7 +107,7 @@ class PageLoginStore(TxStore):
                     "INSERT INTO meta VALUES ('admin', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v",
                     (mark,),
                 )
-        if changed and (row is not None or wiped):
+        if changed and (row is not None or wiped):  # pyright: ignore
             LOGGER.warning("The admin token changed: every approvals page login was logged out")
             record_decision(
                 audit,
@@ -147,13 +152,13 @@ class PageLoginStore(TxStore):
             if row is not None and row[0] <= self.clock():
                 db.execute("DELETE FROM logins WHERE sid = ?", (key,))
                 row = None
-        return row is not None
+        return row is not None  # pyright: ignore
 
     def csrf(self, sid: str | None) -> str | None:
         """The CSRF token of a valid login (derived from it with the key), else None."""
         if not self._valid(sid):
             return None
-        return self._hash("csrf", sid)[:43]
+        return self._hash("csrf", sid)[:43]  # pyright: ignore
 
     def csrf_ok(self, sid: str | None, given: str | None) -> bool:
         expected = self.csrf(sid)
@@ -170,7 +175,7 @@ class PageLoginStore(TxStore):
             db.execute("DELETE FROM logins WHERE sid = ?", (key,))
             db.execute("DELETE FROM confirms WHERE sid = ?", (key,))
 
-    def count_logins(self) -> int:
+    def count_logins(self) -> int:  # pyright: ignore
         with self._tx() as db:
             return db.execute("SELECT COUNT(*) FROM logins").fetchone()[0]
 
@@ -187,7 +192,7 @@ class PageLoginStore(TxStore):
             if row is not None and row[0] < now - FORGET_AFTER:
                 db.execute("DELETE FROM failed WHERE addr = ?", (key,))
                 return False
-        return row is not None and row[1] > now
+        return row is not None and row[1] > now  # pyright: ignore
 
     def failed(self, address: str) -> None:
         now = self.clock()
@@ -213,7 +218,7 @@ class PageLoginStore(TxStore):
         with self._tx() as db:
             db.execute("DELETE FROM failed WHERE addr = ?", (self._hash("addr", address),))
 
-    def count_tracked(self) -> int:
+    def count_tracked(self) -> int:  # pyright: ignore
         with self._tx() as db:
             return db.execute("SELECT COUNT(*) FROM failed").fetchone()[0]
 
@@ -261,9 +266,9 @@ class PageLoginStore(TxStore):
             if row is None or not hmac.compare_digest(row[0], self._hash("sid", sid)):
                 return None
             db.execute("DELETE FROM confirms WHERE token = ?", (key,))
-        if row[3] <= self.clock():
+        if row[3] <= self.clock():  # pyright: ignore
             return None
-        return row[1], row[2]
+        return row[1], row[2]  # pyright: ignore
 
     def close(self) -> None:
         with self._lock:

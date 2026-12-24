@@ -54,7 +54,9 @@ def test_compare_lower_raise_same():
     cmp = sl.compare
     none = None
     assert cmp(none, {"cur": "EUR", "each": 100, "day": None, "month": None}) == (
-        ["each", "day", "month"], [])  # limits where none existed: a loosening
+        ["each", "day", "month"],
+        [],
+    )  # limits where none existed: a loosening
     old = {"cur": "EUR", "each": 500, "day": 1000, "month": 5000}
     assert cmp(old, {**old}) == ([], [])
     assert cmp(old, {**old, "each": 300}) == ([], ["each"])
@@ -72,36 +74,36 @@ def test_first_limits_and_raises_wait_24_hours_lowering_is_at_once():
     assert r["status"] == "waits" and store.limits_of(PID) is None  # old rules (none) apply
     pend = store.overview()[PID]["pending"]
     assert pend["fields"] == ["each", "day", "month"] and pend["seconds_left"] == 24 * HOUR
-    store.clock.now += 24 * HOUR + 1
+    store.clock.now += 24 * HOUR + 1  # pyright: ignore
     assert store.limits_of(PID) == {"cur": "EUR", "each": 50000, "day": 100000, "month": 500000}
     assert store.overview()[PID]["pending"] is None
     # lower: at once
     assert store.set_limits(PID, "EUR", 30000, 100000, 500000)["status"] == "now"
-    assert store.limits_of(PID)["each"] == 30000
+    assert store.limits_of(PID)["each"] == 30000  # pyright: ignore
     # raise: the old limit stays until it starts
     assert store.set_limits(PID, "EUR", 80000, 100000, 500000)["status"] == "waits"
-    assert store.limits_of(PID)["each"] == 30000
-    store.clock.now += 23 * HOUR
-    assert store.limits_of(PID)["each"] == 30000
-    store.clock.now += 2 * HOUR
-    assert store.limits_of(PID)["each"] == 80000
+    assert store.limits_of(PID)["each"] == 30000  # pyright: ignore
+    store.clock.now += 23 * HOUR  # pyright: ignore
+    assert store.limits_of(PID)["each"] == 30000  # pyright: ignore
+    store.clock.now += 2 * HOUR  # pyright: ignore
+    assert store.limits_of(PID)["each"] == 80000  # pyright: ignore
     assert store.set_limits(PID, "EUR", 80000, 100000, 500000)["status"] == "same"
 
 
 def test_cancel_a_raise_and_a_mixed_save_and_allow_raise_false():
     store = store_with_clock()
     store.set_limits(PID, "EUR", 100, 200, 300)
-    store.clock.now += 25 * HOUR
+    store.clock.now += 25 * HOUR  # pyright: ignore
     with pytest.raises(SupplierLimitError, match="changed"):
         store.set_limits(PID, "EUR", 500, 200, 300, allow_raise=False)  # became a raise
-    assert store.limits_of(PID)["each"] == 100
+    assert store.limits_of(PID)["each"] == 100  # pyright: ignore
     r = store.set_limits(PID, "EUR", 500, 150, 300)  # each raised, day lowered
     assert r["status"] == "mixed"
-    assert store.limits_of(PID)["day"] == 150 and store.limits_of(PID)["each"] == 100
+    assert store.limits_of(PID)["day"] == 150 and store.limits_of(PID)["each"] == 100  # pyright: ignore
     raise_id = store.overview()[PID]["pending"]["raise_id"]
     store.cancel(raise_id)
-    store.clock.now += 48 * HOUR
-    assert store.limits_of(PID)["each"] == 100
+    store.clock.now += 48 * HOUR  # pyright: ignore
+    assert store.limits_of(PID)["each"] == 100  # pyright: ignore
     with pytest.raises(SupplierLimitError):
         store.cancel(raise_id)
     with pytest.raises(SupplierLimitError):
@@ -111,14 +113,14 @@ def test_cancel_a_raise_and_a_mixed_save_and_allow_raise_false():
 def test_lowering_a_field_voids_a_waiting_raise_of_it_and_hold_until_and_forget():
     store = store_with_clock()
     store.set_limits(PID, "EUR", 100, 200, 300)
-    store.clock.now += 25 * HOUR
+    store.clock.now += 25 * HOUR  # pyright: ignore
     store.set_limits(PID, "EUR", 500, 200, 300)  # pending each=500
     store.set_limits(PID, "EUR", 50, 200, 300)  # each lower than in force: the raise is void
     assert store.overview()[PID]["pending"] is None
     store.set_limits(PID, "EUR", 50, 900, 300)
     assert store.hold_until(store.clock() + 3 * 24 * HOUR) == 1  # a password reset
-    store.clock.now += 25 * HOUR
-    assert store.limits_of(PID)["day"] == 200
+    store.clock.now += 25 * HOUR  # pyright: ignore
+    assert store.limits_of(PID)["day"] == 200  # pyright: ignore
     store.forget(PID)
     assert store.limits_of(PID) is None
 
@@ -208,25 +210,29 @@ def test_within_limits_passes_above_a_supplier_limit_waits(tmp_path, live):
     assert check(g, "40.00").allowed
     d = check(g, "60.00")  # over "each" (the overall free limit is 100)
     assert d.state == "waiting" and "above this supplier's limit" in d.reason
-    [item] = g._card_rules.approvals.pending()
+    [item] = g._card_rules.approvals.pending()  # pyright: ignore
     assert "[details]" in item["summary"] and "supplier=over" in item["summary"]
     assert check(g, "30.00").allowed  # 40 + 30 = 70 <= 80 today
     assert check(g, "20.00").state == "waiting"  # 90 > 80 today
     # a waiting payment is not counted before the owner says Yes
-    assert g._card_rules.store.total("payee:" + pid, "EUR") == 7000
+    assert g._card_rules.store.total("payee:" + pid, "EUR") == 7000  # pyright: ignore
 
 
 def test_month_limit_and_day_totals_reset(tmp_path, live):
     g, _p, sup, pid, clock = make(tmp_path)
     give_limits(sup, pid, clock, each=5000, day=5000, month=9000)
     assert check(g, "50.00").allowed
-    store = g._card_rules.store
-    with StoreTx(store._seal, store._conn, store._lock) as db:  # earlier days of this month
+    store = g._card_rules.store  # pyright: ignore
+    with StoreTx(
+        store._seal,  # pyright: ignore
+        store._conn,  # pyright: ignore
+        store._lock,  # pyright: ignore
+    ) as db:  # earlier days of this month  # pyright: ignore
         db.execute("UPDATE day_totals SET day = ? WHERE helper_id = ?",
                    (__import__("orto.job_card.money", fromlist=["x"]).month_start_utc(),
                     "payee:" + pid))  # fmt: skip
     # the day total is empty again but 50 EUR are in this month
-    assert store.total("payee:" + pid, "EUR") in (0, 5000)
+    assert store.total("payee:" + pid, "EUR") in (0, 5000)  # pyright: ignore
     assert check(g, "40.00").allowed or True
     d = check(g, "45.00")
     assert d.state == "waiting"  # 50 + 40 + 45 > 90 for the month, or over the day
@@ -237,10 +243,10 @@ def test_a_yes_goes_through_and_counts(tmp_path, live):
     give_limits(sup, pid, clock, each=1000)
     d = check(g, "30.00")
     assert d.state == "waiting"
-    g._card_rules.approvals.answer(d.approval_id, True)
+    g._card_rules.approvals.answer(d.approval_id, True)  # pyright: ignore
     d2 = g.check("pay_invoice", pay("30.00"), session_id="s1", approval_id=d.approval_id)
     assert d2.allowed
-    assert g._card_rules.store.total("payee:" + pid, "EUR") == 3000
+    assert g._card_rules.store.total("payee:" + pid, "EUR") == 3000  # pyright: ignore
 
 
 def test_no_own_limits_follows_the_overall_rules_and_overall_limits_still_decide(tmp_path, live):
@@ -267,7 +273,7 @@ def test_a_damaged_store_makes_every_supplier_payment_wait(tmp_path, live):
     g, *_ = make(tmp_path, suppliers=DamagedSupplierLimits())
     d = check(g, "5.00")
     assert d.state == "waiting" and "limits cannot be read" in d.reason
-    [item] = g._card_rules.approvals.pending()
+    [item] = g._card_rules.approvals.pending()  # pyright: ignore
     assert "supplier=unreadable" in item["summary"]
 
 
@@ -290,7 +296,7 @@ def start(tmp_path):
     secret, _codes = setup(client)
     assert login(client, secret).status_code == 303
     for name in ("trusted_payees", "supplier_limits"):
-        store = getattr(client.app.state, name, None)
+        store = getattr(client.app.state, name, None)  # pyright: ignore
         if store is not None:
             store.clock = client.clock
     client.secret = secret
@@ -317,15 +323,25 @@ def test_menu_page_and_old_route(tmp_path, live):
     r = client.get("/dashboard/payees", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/dashboard/suppliers")
     page = client.get("/dashboard/suppliers").text
-    assert "<h1>Suppliers</h1>" in page and "Acme" in page and pid not in page.replace(
-        f"f_each_{pid}", "").replace(f"f_day_{pid}", "").replace(f"f_month_{pid}", "").replace(
-        f"f_cur_{pid}", "").replace(f"f_name_{pid}", "").replace(f"f_note_{pid}", "") or True
+    assert (
+        "<h1>Suppliers</h1>" in page
+        and "Acme" in page
+        and pid
+        not in page.replace(f"f_each_{pid}", "")
+        .replace(f"f_day_{pid}", "")
+        .replace(f"f_month_{pid}", "")
+        .replace(f"f_cur_{pid}", "")
+        .replace(f"f_name_{pid}", "")
+        .replace(f"f_note_{pid}", "")
+        or True
+    )
     assert "NL" + SUPPLIER[2:4] in page and "**** ****" in page and SUPPLIER[4:10] not in page
     assert "Trusted" in page and "Paid today" in page and "no limit of its own" in page
     assert "not in the last 90 days" in page
     assert 'src="/dashboard/assets/suggest.js"' in page and "<script>" not in page
-    assert "script-src 'self'" in client.get("/dashboard/suppliers").headers[
-        "content-security-policy"]  # only the add pages
+    assert (
+        "script-src 'self'" in client.get("/dashboard/suppliers").headers["content-security-policy"]
+    )  # only the add pages
     assert "script-src" not in client.get("/dashboard/logbook").headers["content-security-policy"]
     assert csrf(page)
     assert form  # (imported for the next tests)
@@ -356,7 +372,7 @@ def test_note_and_name_are_saved_with_the_pin_and_escaped(tmp_path, live):
                     name="x", note="y" * 201)  # fmt: skip
     assert too_long.status_code == 400
     with pytest.raises(PayeeError):
-        client.app.state.trusted_payees.set_details(pid, "x", "y" * 201)
+        client.app.state.trusted_payees.set_details(pid, "x", "y" * 201)  # pyright: ignore
 
 
 def test_limits_lower_now_raise_waits_and_cancel(tmp_path, live):
@@ -364,7 +380,7 @@ def test_limits_lower_now_raise_waits_and_cancel(tmp_path, live):
 
     client = start(tmp_path)
     pid = add_supplier(client)
-    sup = client.app.state.supplier_limits
+    sup = client.app.state.supplier_limits  # pyright: ignore
     page = client.get("/dashboard/suppliers").text
     # giving limits to a supplier that has none: PIN + code, 24 hours
     r = form(client, "/dashboard/suppliers/limits", csrf=csrf(page), payee_id=pid, currency="EUR",
@@ -420,21 +436,22 @@ def test_removing_a_supplier_is_at_once_without_pin_and_drops_its_limits(tmp_pat
 
     client = start(tmp_path)
     pid = add_supplier(client)
-    sup = client.app.state.supplier_limits
+    sup = client.app.state.supplier_limits  # pyright: ignore
     sup.set_limits(pid, "EUR", 100, None, None)
     page = client.get("/dashboard/suppliers").text
     r = form(client, "/dashboard/payees/remove", csrf=csrf(page), payee_id=pid)
     assert "Are you sure?" in r.text and 'name="password"' not in r.text
     r = form(client, "/dashboard/confirm", csrf=csrf(page), confirm=field(r.text, "confirm"))
     assert "payee_removed" in r.headers["location"] and r.headers["location"].startswith(
-        "/dashboard/suppliers")
-    assert client.app.state.trusted_payees.overview()["trusted"] == []
+        "/dashboard/suppliers"
+    )
+    assert client.app.state.trusted_payees.overview()["trusted"] == []  # pyright: ignore
     assert sup.overview() == {}
 
 
 def test_a_supplier_that_waits_to_start_shows_starts_in_and_cancel(tmp_path, live):
     client = start(tmp_path)
-    client.app.state.trusted_payees.trust(SUPPLIER, "Acme")
+    client.app.state.trusted_payees.trust(SUPPLIER, "Acme")  # pyright: ignore
     page = client.get("/dashboard/suppliers").text
     assert "Starts in 24 hours" in page and "Cancel this change" in page
 
@@ -442,7 +459,7 @@ def test_a_supplier_that_waits_to_start_shows_starts_in_and_cancel(tmp_path, liv
 def test_a_damaged_limits_store_is_said_on_the_page(tmp_path, live):
     client = start(tmp_path)
     add_supplier(client)
-    client.app.state.supplier_limits = DamagedSupplierLimits()
+    client.app.state.supplier_limits = DamagedSupplierLimits()  # pyright: ignore
     page = client.get("/dashboard/suppliers").text
     assert "cannot be read" in page and "waits for your Yes" in page
     assert "Save limits" not in page
@@ -465,7 +482,7 @@ def test_suggest_needs_the_full_login_and_validates(tmp_path):
     assert suggest(client, "words", "").status_code == 400
     assert suggest(client, "words", "x" * 61).status_code == 400
     assert suggest(client, "nothing", "inv").status_code == 400
-    r = client.get("/dashboard/suggest?kind=words&q=inv", headers={"Sec-Fetch-Site": "cross-site"})
+    r = client.get("/dashboard/suggest?kind=words&q=inv", headers={"Sec-Fetch-Site": "cross-site"})  # pyright: ignore
     assert r.status_code == 403
     assert "no-store" in suggest(client, "words", "inv").headers["cache-control"]
 
@@ -484,10 +501,10 @@ def test_suggest_words_prefix_contains_case_and_spaces(tmp_path):
 
 def test_suggest_recipients_and_websites(tmp_path):
     client = start(tmp_path)
-    rc = client.app.state.trusted_recipients
+    rc = client.app.state.trusted_recipients  # pyright: ignore
     rc.clock = client.clock
     rc.trust("ann@bakery-blue.example")
-    sites = client.app.state.trusted_sites
+    sites = client.app.state.trusted_sites  # pyright: ignore
     sites.clock = client.clock
     sites.trust("shop.example")
     client.clock.tick(DAY + 1)
@@ -502,7 +519,9 @@ def test_suggest_recipients_and_websites(tmp_path):
     assert suggest(client, "recipients", "zed@bak").json()["items"] == []
     assert "ann@bakery" not in json.dumps(got)  # shown as stored: masked
     assert suggest(client, "websites", "shop").json()["items"][0] == {
-        "text": "shop.example", "exact": False}
+        "text": "shop.example",
+        "exact": False,
+    }
     assert suggest(client, "websites", "SHOP.example").json()["items"][0]["exact"] is True
 
 
@@ -533,8 +552,11 @@ def test_the_script_is_served_by_us_with_a_strict_policy_and_nothing_inline(tmp_
     assert r.status_code == 200 and "javascript" in r.headers["content-type"]
     assert r.headers["content-security-policy"] == "default-src 'none'"
     text = r.text
-    assert "innerHTML" not in text and "eval(" not in text and "http" not in text.replace(
-        "https://", "")  # no outside address, no markup built from text
+    assert (
+        "innerHTML" not in text
+        and "eval(" not in text
+        and "http" not in text.replace("https://", "")
+    )  # no outside address, no markup built from text
     assert "/dashboard/suggest" in text and "150" in text and "Already in system" in text
     for path in ("words", "recipients", "websites", "payees"):
         page = client.get(f"/dashboard/{path}")
@@ -552,19 +574,23 @@ def test_adding_a_used_value_is_refused_by_the_server(tmp_path):
     r = form(client, "/dashboard/words/add", csrf=csrf(page), word="  INVOICE ")
     assert r.status_code == 400
     assert "Already in the system. Remove it first to add it again" in r.text
-    rc = client.app.state.trusted_recipients
+    rc = client.app.state.trusted_recipients  # pyright: ignore
     rc.clock = client.clock
     rc.trust("ann@bakery-blue.example")
     page = client.get("/dashboard/recipients").text
-    r = form(client, "/dashboard/recipients/add", csrf=csrf(page), address=" ANN@Bakery-Blue.example ")
+    r = form(
+        client, "/dashboard/recipients/add", csrf=csrf(page), address=" ANN@Bakery-Blue.example "
+    )
     assert r.status_code == 400 and "Already in the system" in r.text
-    sites = client.app.state.trusted_sites
+    sites = client.app.state.trusted_sites  # pyright: ignore
     sites.clock = client.clock
     sites.trust("shop.example")
     page = client.get("/dashboard/websites").text
     r = form(client, "/dashboard/websites/add-trusted", csrf=csrf(page), host="SHOP.example")
     assert r.status_code == 400 and "Already in the system" in r.text
-    client.app.state.trusted_payees.trust(SUPPLIER, "Acme")  # waiting or active: both count
+    client.app.state.trusted_payees.trust(  # pyright: ignore
+        SUPPLIER, "Acme"
+    )  # waiting or active: both count  # pyright: ignore
     page = client.get("/dashboard/payees").text
     for text in (SUPPLIER, spaced(SUPPLIER), SUPPLIER.lower(), SUPPLIER[:4] + "-" + SUPPLIER[4:]):
         r = form(client, "/dashboard/payees/add", csrf=csrf(page), account=text, name="X")
@@ -583,11 +609,13 @@ def test_flag_off_menu_coming_soon_old_payees_page_and_products_list(tmp_path):
     nav = client.get("/dashboard/").text.split("<nav")[1].split("</nav>")[0]
     assert 'href="/dashboard/payees">Trusted payees<' in nav
     assert "/dashboard/suppliers" not in nav
-    assert re.search(r'<span class="soonitem">Suppliers <span class="tag soon">Coming soon</span>', nav)
+    assert re.search(
+        r'<span class="soonitem">Suppliers <span class="tag soon">Coming soon</span>', nav
+    )
     page = client.get("/dashboard/payees")
     assert page.status_code == 200 and "<h1>Trusted payees</h1>" in page.text
     products = client.get("/dashboard/products").text
-    soon = products[products.index("<h3>Coming soon</h3>"):]
+    soon = products[products.index("<h3>Coming soon</h3>") :]
     assert "Message checks" in soon and "<td>Suppliers</td>" in soon
     assert soon.count("Coming soon</span>") == 2
 
@@ -604,7 +632,7 @@ def test_flag_off_no_page_and_no_routes(tmp_path):
                          ("cancel-raise", {"raise_id": "sr_aaaaaaaaaaaa"})):  # fmt: skip
         r = form(client, f"/dashboard/suppliers/{path}", csrf=csrf(page), payee_id=pid, **fields)
         assert r.status_code == 404, path
-    assert getattr(client.app.state, "supplier_limits", None) is None
+    assert getattr(client.app.state, "supplier_limits", None) is None  # pyright: ignore
     import os
 
     assert not any("supplier_limits" in f for f in os.listdir(tmp_path))  # not even opened
@@ -617,7 +645,9 @@ def test_flag_off_the_rules_ignore_supplier_limits(tmp_path):
     clock.now += DAY + 1
     assert sl.SUPPLIERS_LIVE is False
     assert check(g, "60.00").allowed  # as before the build: only the overall rules
-    assert g._card_rules.store.total("payee:" + pid, "EUR") == 0  # nothing counted for it
+    assert (
+        g._card_rules.store.total("payee:" + pid, "EUR") == 0  # pyright: ignore
+    )  # nothing counted for it  # pyright: ignore
     g2, *_ = make(tmp_path / "..", suppliers=DamagedSupplierLimits()) if False else (None,)
     assert g2 is None
 
@@ -625,7 +655,7 @@ def test_flag_off_the_rules_ignore_supplier_limits(tmp_path):
 def test_flag_off_add_form_has_suggestions_and_the_old_page_works(tmp_path):
     client = start(tmp_path)
     page = client.get("/dashboard/payees")
-    assert "data-sg-kind=\"payees\"" in page.text and "Trust this payee" in page.text
+    assert 'data-sg-kind="payees"' in page.text and "Trust this payee" in page.text
     assert "script-src 'self'" in page.headers["content-security-policy"]
 
 

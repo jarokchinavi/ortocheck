@@ -116,11 +116,13 @@ SHORTENERS = frozenset({
 })  # fmt: skip
 # Website endings that count as a link even without http:// or www. (common ones only, so
 # file names such as "notes.md", "run.sh" or "app.py" are not read as links)
-STRONG_TLDS = frozenset("""
+STRONG_TLDS = frozenset(
+    """
 com net org info biz io co app dev ai me us uk de nl fr es it eu ca au nz ie be at ch se no
 dk fi pt ru cn jp kr in br mx ar za tv xyz top online site shop store blog tech cloud page
 link click live news email support login help gov edu mil int ly gl gd cc ws su ua cz hu ro
-gr tr il sg hk tw my id ph th vn pro mobi lu li is ee lv lt sk si hr bg rs""".split())
+gr tr il sg hk tw my id ph th vn pro mobi lu li is ee lv lt sk si hr bg rs""".split()
+)
 # "only my links": these "wait" findings are look-alike tricks, so they block, no choice
 ONLY_MINE_DANGER = frozenset({"link_unsure_similar", "link_unsure_idn"})
 # Endings that look like file types: a link with one of them waits for a person.
@@ -164,9 +166,7 @@ _DATA = re.compile(
     r"(?i)(?<![a-z0-9+.\-])data:\s{0,5}(?:[a-z0-9.+\-]{1,40}/[a-z0-9.+*\-]{1,80}\s{0,3}[;,]|[;,])"
 )
 _FILE = re.compile(r"(?i)(?<![a-z0-9+.\-])file:[\\/]")
-_SCHEMED = re.compile(
-    r"(?i)(?<![a-z0-9+.\-])(https?|ftps?|wss?):([\\/]{0,5})([^\s<>\"'`]{0,2048})"
-)
+_SCHEMED = re.compile(r"(?i)(?<![a-z0-9+.\-])(https?|ftps?|wss?):([\\/]{0,5})([^\s<>\"'`]{0,2048})")
 _PROTO_REL = re.compile(r"(?<![\w:/\\])//([^\s/<>\"'`?#\\]{1,300})")
 _HOST = re.compile(
     r"(?<![\w.\-])((?:[^\W_][\w\-]{0,62}\.){1,12}(?:[^\W\d_]{2,24}|xn--[a-z0-9\-]{1,59}))"
@@ -189,7 +189,10 @@ BIDI = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u
 _ATTR = re.compile(
     r"(?i)\b(?:href|src|action|formaction|xlink:href)\s{0,5}=\s{0,5}(?:\"([^\"]{0,2048})\"|'([^']{0,2048})')"
 )
-_IPV4_WORD = re.compile(r"(?<![\w.\-/])((?:0x[0-9a-f]{1,8}|[0-9]{1,10})(?:\.(?:0x[0-9a-f]{1,8}|[0-9]{1,10})){1,3})(?![\w\-]|\.[\w])", re.I)
+_IPV4_WORD = re.compile(
+    r"(?<![\w.\-/])((?:0x[0-9a-f]{1,8}|[0-9]{1,10})(?:\.(?:0x[0-9a-f]{1,8}|[0-9]{1,10})){1,3})(?![\w\-]|\.[\w])",
+    re.I,
+)
 _VERSION_WORDS = frozenset({
     "version", "ver", "v", "build", "release", "rel", "update", "rev", "revision", "firmware",
     "release", "patch", "edition", "versie", "versión",
@@ -241,7 +244,9 @@ _DOT_WORD = re.compile(
     re.IGNORECASE,
 )
 _SPACED_OUT = re.compile(r"(?<!\S)[A-Za-z0-9.-](?:[ \t][A-Za-z0-9./-]){6,}(?!\S)")
-_TAG_INSIDE = re.compile(r"(?<=[\w.-])(?:<!--.{0,100}?-->|</?(?:b|i|u|em|strong|span|wbr|font)\b[^<>]{0,200}>)(?=[\w.-])")
+_TAG_INSIDE = re.compile(
+    r"(?<=[\w.-])(?:<!--.{0,100}?-->|</?(?:b|i|u|em|strong|span|wbr|font)\b[^<>]{0,200}>)(?=[\w.-])"
+)
 
 
 def _written_out(text: str) -> str:
@@ -463,7 +468,9 @@ def load_bad_domains(paths: Iterable[str]) -> frozenset[str]:
 
 
 @lru_cache(maxsize=16)
-def _load_bad_domains(paths: tuple[str, ...], _stamps: tuple[tuple[int, int], ...]) -> frozenset[str]:
+def _load_bad_domains(
+    paths: tuple[str, ...], _stamps: tuple[tuple[int, int], ...]
+) -> frozenset[str]:
     found: set[str] = set()
     for path in paths:
         with open(path, "r", encoding="utf-8") as f:
@@ -505,7 +512,9 @@ class LinkChecker:
                 targets.setdefault(label, set()).add(reg)
         self.targets = {k: frozenset(v) for k, v in targets.items()}
         self.allowed_labels = frozenset(
-            registrable(d).split(".")[0] for d in self.allowed if len(registrable(d).split(".")[0]) >= 3
+            registrable(d).split(".")[0]
+            for d in self.allowed
+            if len(registrable(d).split(".")[0]) >= 3
         )
         self._skeletons: dict[str, list[str]] = {}
         for label in self.targets:
@@ -520,7 +529,7 @@ class LinkChecker:
     def check_only_mine(
         self, args: Any, trusted: Iterable[str] = (), blocked: Iterable[str] = ()
     ) -> tuple[LinkFinding | None, list[str], list[str]]:
-        """"only my links": (finding, websites not trusted, websites on the blocked list).
+        """ "only my links": (finding, websites not trusted, websites on the blocked list).
 
         trusted / blocked: the business's lists in force (entries cover sub-domains); the
         names given to the checker (assistant rules websites and email domains) are trusted too.
@@ -683,10 +692,16 @@ class LinkChecker:
             yield self._schemed(m)
         for m in _PROTO_REL.finditer(text):
             authority = m.group(1)
-            host = authority.rsplit(":", 1)[0] if ":" in authority and "]" not in authority else authority
+            host = (
+                authority.rsplit(":", 1)[0]
+                if ":" in authority and "]" not in authority
+                else authority
+            )
             if "@" in authority:
                 yield LinkFinding("block", "link_userinfo", "//" + authority), None
-            elif _ip_like(host.lower()) and (host.startswith("[") or "." in host or host[:2].lower() == "0x"):
+            elif _ip_like(host.lower()) and (
+                host.startswith("[") or "." in host or host[:2].lower() == "0x"
+            ):
                 yield LinkFinding("block", "link_ip", "//" + authority), None
         for m in _BARE_IP.finditer(text):
             f = self._bare_ip(m.group(1), text[m.end() : m.end() + 2])
@@ -860,7 +875,9 @@ class LinkChecker:
     def _mismatch(self, href: str, shown: str) -> LinkFinding | None:
         """An HTML or Markdown link whose shown text is a website name other than the one it
         goes to."""
-        shown_hosts = [h.group(1).lower() for h in _HOST.finditer(_unicode_view(html.unescape(shown)))]
+        shown_hosts = [
+            h.group(1).lower() for h in _HOST.finditer(_unicode_view(html.unescape(shown)))
+        ]
         shown_hosts = [h for h in shown_hosts if self._is_link(h, False, "", False)]
         if not shown_hosts:
             return None

@@ -4819,7 +4819,9 @@ def register_dashboard_routes(
             text = (
                 "That code did not work. Each code works once. Wait for the next code (up to 30 s)."
             )
-            if await asyncio.to_thread(accounts.account_busy):  # the same for a hidden wrong password
+            if await asyncio.to_thread(
+                accounts.account_busy
+            ):  # the same for a hidden wrong password
                 text = (
                     "That code did not work. There were many wrong tries, so app codes are "
                     "paused for up to 15 minutes. You can use a backup code now."

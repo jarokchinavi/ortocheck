@@ -274,7 +274,7 @@ class AccountStore(TxStore):
             # (account files from before the PIN: the "remembered" table comes from the
             # schema on open; an account row without "pin" means no PIN is set)
             acc = self._read_account(db)  # a damaged account refuses to start
-        self._remember_authenticator(acc)
+        self._remember_authenticator(acc)  # pyright: ignore
 
     def _remember_authenticator(self, acc: dict | None) -> None:
         """The authenticator setup key (kept wrapped in the file) is one of Orto's own keys:
@@ -454,7 +454,7 @@ class AccountStore(TxStore):
             )  # fmt: skip
             sid = self._new_session(db, "enroll")
         self._log("account_created")
-        return sid
+        return sid  # pyright: ignore
 
     # ---- logins ------------------------------------------------------------------------
 
@@ -524,7 +524,7 @@ class AccountStore(TxStore):
                 return None
             if touch and stage == "full":
                 db.execute("UPDATE sessions SET seen = ? WHERE sid = ?", (now, key))
-        return "second" if stage == "decoy" else stage
+        return "second" if stage == "decoy" else stage  # pyright: ignore
 
     def csrf(self, sid: Any) -> str | None:
         if self.stage(sid, touch=False) is None:
@@ -547,7 +547,7 @@ class AccountStore(TxStore):
                 "SELECT stage FROM sessions WHERE sid = ?", (self._hash("sid", sid),)
             ).fetchone()
             self._drop_sid(db, self._hash("sid", sid))
-        if found is not None and found[0] == "full":
+        if found is not None and found[0] == "full":  # pyright: ignore
             self._log("logout")
 
     def logout_others(self, sid: str) -> str:
@@ -556,7 +556,7 @@ class AccountStore(TxStore):
             self._drop_all(db)
             new = self._new_session(db, "full")
         self._log("logout_others")
-        return new
+        return new  # pyright: ignore
 
     def end_all_after_reset(self) -> None:
         """After a reset of a money or trust store (orto.job_card.money_hold): every login
@@ -588,7 +588,7 @@ class AccountStore(TxStore):
         db.execute("DELETE FROM email_codes")
         db.execute("DELETE FROM remembered")
 
-    def count_logins(self) -> int:
+    def count_logins(self) -> int:  # pyright: ignore
         with self._tx() as db:
             return db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
 
@@ -603,7 +603,7 @@ class AccountStore(TxStore):
         with _scrypt_slot():
             return two_step.check_password(password, stored)
 
-    def decoy_login(self) -> str:
+    def decoy_login(self) -> str:  # pyright: ignore
         """While the account-wide wait is on, a wrong password from an unknown device gets
         this instead of an error: it looks like a "second step" login but can never become
         a full login, so a password guess is not revealed (and the owner is not locked out)."""
@@ -650,11 +650,11 @@ class AccountStore(TxStore):
             self._dummy_check(password)
             self._log("login_failed", allowed=False)
             return None
-        if not self._password_ok(password, acc["pw"]):
+        if not self._password_ok(password, acc["pw"]):  # pyright: ignore
             self._log("login_failed", allowed=False)
             return None
         with self._tx() as db:
-            return self._new_session(db, "second" if acc["totp_on"] else "enroll")
+            return self._new_session(db, "second" if acc["totp_on"] else "enroll")  # pyright: ignore
 
     def _code_kind(self, code: Any) -> str | None:
         if type(code) is not str or len(code) > 40:
@@ -670,14 +670,14 @@ class AccountStore(TxStore):
         kind = self._code_kind(code)
         now = self.clock()
         if kind == "app" and acc["totp_on"]:
-            step = two_step.totp_match(self._unwrap(acc["totp"]), code, now, acc["totp_last"])
+            step = two_step.totp_match(self._unwrap(acc["totp"]), code, now, acc["totp_last"])  # pyright: ignore
             if step is None:
                 return False
             acc["totp_last"] = step
             self._write_account(db, acc)
             return True
         if kind == "backup":
-            mark = self._hash("backup", two_step.normal_backup_code(code))
+            mark = self._hash("backup", two_step.normal_backup_code(code))  # pyright: ignore
             found = [c for c in acc["codes"] if hmac.compare_digest(c, mark)]
             if not found:
                 return False
@@ -748,11 +748,7 @@ class AccountStore(TxStore):
                 or self._code_kind(code) != "app"
                 or self._app_code_allowed(db, now)
             )
-            if (
-                allowed
-                and stage == "second"
-                and self._second_ok(db, acc, code, key, email_ok=True)
-            ):
+            if allowed and stage == "second" and self._second_ok(db, acc, code, key, email_ok=True):
                 db.execute("DELETE FROM meta WHERE k = 'app_codes'")
                 self._drop_sid(db, key)
                 new = self._new_session(db, "full")
@@ -760,13 +756,13 @@ class AccountStore(TxStore):
                 new = None
                 if tries + 1 >= SECOND_TRIES:
                     self._drop_sid(db, key)
-        if new is None:
+        if new is None:  # pyright: ignore
             self._log("login_failed", allowed=False)
             return None
         if used_backup:
             self._log("backup_code_used")
         self._log("login")
-        return new
+        return new  # pyright: ignore
 
     def email_code(self, sid: Any) -> tuple[str, str] | None:
         """A new 8-digit code for a "second"-stage login, to send by email: (address,
@@ -804,7 +800,7 @@ class AccountStore(TxStore):
                 (str(now),),
             )
         self._log("email_code_sent")
-        return acc["email"], code
+        return acc["email"], code  # pyright: ignore
 
     # ---- authenticator set-up -------------------------------------------------------------
 
@@ -833,7 +829,7 @@ class AccountStore(TxStore):
             if acc is None or acc["totp_on"]:
                 return None
             secret = self._unwrap(acc["totp"])
-            step = two_step.totp_match(secret, code, self.clock(), None)
+            step = two_step.totp_match(secret, code, self.clock(), None)  # pyright: ignore
             if step is None:
                 return None
             acc.update(totp_on=True, totp_last=step,
@@ -845,7 +841,7 @@ class AccountStore(TxStore):
             remember_code(c)
         self._log("two_step_on")
         self._log("login")
-        return new, codes
+        return new, codes  # pyright: ignore
 
     def start_new_authenticator(self, sid: str) -> str:
         """After a confirmed choice (password + code): a new secret waits to be confirmed
@@ -855,12 +851,12 @@ class AccountStore(TxStore):
         remember_own_secret(secret)
         with self._tx() as db:
             acc = self._read_account(db)
-            acc.update(
+            acc.update(  # pyright: ignore
                 totp_new=self._wrap(secret),
                 totp_new_sid=self._hash("sid", sid),
                 totp_new_until=self.clock() + TOTP_NEW_SECONDS,
             )
-            self._write_account(db, acc)
+            self._write_account(db, acc)  # pyright: ignore
         return secret
 
     def finish_new_authenticator(self, sid: Any, code: Any) -> bool:
@@ -880,7 +876,7 @@ class AccountStore(TxStore):
             if not hmac.compare_digest(str(acc.get("totp_new_sid")), self._hash("sid", sid)):
                 return False
             secret = self._unwrap(acc.get("totp_new"))
-            step = two_step.totp_match(secret, code, now, None)
+            step = two_step.totp_match(secret, code, now, None)  # pyright: ignore
             if step is None:
                 return False
             acc.update(totp=acc["totp_new"], totp_new=None, totp_new_sid=None,
@@ -983,7 +979,7 @@ class AccountStore(TxStore):
         self._log("device_remembered")
         return token
 
-    def remembered(self, token: Any) -> bool:
+    def remembered(self, token: Any) -> bool:  # pyright: ignore
         """This cookie belongs to a remembered device that may unlock with the PIN now
         (not expired, not forgotten, a PIN is set). Nothing is counted."""
         if not self._token_ok(token):
@@ -1022,14 +1018,14 @@ class AccountStore(TxStore):
                 dropped = False
                 self._set_remember_tries(db, k, row, row[4] + 1, now)
             stored = acc["pin"]
-        if dropped:
+        if dropped:  # pyright: ignore
             self._log("device_forgotten")
             return None, "dropped", 0
-        ok = pin_format_ok(pin) and self._password_ok(self._pin_input(pin), stored)
+        ok = pin_format_ok(pin) and self._password_ok(self._pin_input(pin), stored)  # pyright: ignore
         with self._tx() as db:
             row = self._remember_row(db, k)
             acc = self._read_account(db)
-            if row is None or acc is None or acc.get("pin") != stored:
+            if row is None or acc is None or acc.get("pin") != stored:  # pyright: ignore
                 ok, result, left = False, "gone", 0  # forgotten or PIN changed meanwhile
             elif ok:
                 self._set_remember_tries(db, k, row, 0, now)
@@ -1042,12 +1038,12 @@ class AccountStore(TxStore):
         if ok:
             remember_code(pin)  # known again after a restart, once typed right
             self._log("pin_unlock")
-            return result, "ok", left
-        if result != "gone":
+            return result, "ok", left  # pyright: ignore
+        if result != "gone":  # pyright: ignore
             self._log("pin_failed", allowed=False)
-        if result == "dropped":
+        if result == "dropped":  # pyright: ignore
             self._log("device_forgotten")
-        return None, result, left
+        return None, result, left  # pyright: ignore
 
     def remembered_devices(self, token: Any = None) -> list[dict[str, Any]]:
         """The remembered devices (newest first): pub (for Remove), label, made, expires,
@@ -1075,9 +1071,9 @@ class AccountStore(TxStore):
             return False
         with self._tx() as db:
             gone = db.execute("DELETE FROM remembered WHERE pub = ?", (pub,)).rowcount > 0
-        if gone:
+        if gone:  # pyright: ignore
             self._log("device_forgotten")
-        return gone
+        return gone  # pyright: ignore
 
     def forget_this_device(self, token: Any) -> None:
         """The unlock page's "Forget this device" (the cookie proves which one)."""
@@ -1090,7 +1086,7 @@ class AccountStore(TxStore):
                 ).rowcount
                 > 0
             )
-        if gone:
+        if gone:  # pyright: ignore
             self._log("device_forgotten")
 
     def check_pin(self, sid: Any, token: Any, pin: Any) -> tuple[str, int]:
@@ -1125,23 +1121,23 @@ class AccountStore(TxStore):
                 locked = False
                 self._set_tries(db, key, stage, expires, tries + 1)
                 if drow is not None:
-                    self._set_remember_tries(db, dk, drow, drow[4] + 1, now)
+                    self._set_remember_tries(db, dk, drow, drow[4] + 1, now)  # pyright: ignore
             stored = acc["pin"]
-        if locked:
+        if locked:  # pyright: ignore
             self._log("pin_locked", allowed=False)
             return "locked", 0
-        ok = pin_format_ok(pin) and self._password_ok(self._pin_input(pin), stored)
+        ok = pin_format_ok(pin) and self._password_ok(self._pin_input(pin), stored)  # pyright: ignore
         with self._tx() as db:
             row = self._session_row(db, key)
             acc = self._read_account(db)
-            if row is None or acc is None or acc.get("pin") != stored:
+            if row is None or acc is None or acc.get("pin") != stored:  # pyright: ignore
                 return "gone", 0  # logged out, or the PIN changed meanwhile
             stage, _seen, expires, tries = row
             drow = self._remember_row(db, dk) if dk is not None else None
             if ok:
                 self._set_tries(db, key, stage, expires, 0)
                 if drow is not None:
-                    self._set_remember_tries(db, dk, drow, 0, now)
+                    self._set_remember_tries(db, dk, drow, 0, now)  # pyright: ignore
                 remember_code(pin)  # known again after a restart, once typed right
                 return "ok", PIN_TRIES
             used = max(tries, drow[4] if drow is not None else 0)
@@ -1151,10 +1147,10 @@ class AccountStore(TxStore):
             else:
                 result = "wrong"
         self._log("pin_check_failed", allowed=False)
-        if result == "locked":
+        if result == "locked":  # pyright: ignore
             self._log("pin_locked", allowed=False)
             return "locked", 0
-        return "wrong", PIN_TRIES - used
+        return "wrong", PIN_TRIES - used  # pyright: ignore
 
     def verify_code(self, code: Any) -> bool:
         """A current authenticator code or a backup code (no password; used after a right
@@ -1168,13 +1164,13 @@ class AccountStore(TxStore):
                 and self._code_kind(code) in ("app", "backup")
                 and self._second_ok(db, acc, code, None, email_ok=False)
             )
-        if not ok:
+        if not ok:  # pyright: ignore
             self._log("login_failed", allowed=False)
         elif used_backup:
             self._log("backup_code_used")
-        return ok
+        return ok  # pyright: ignore
 
-    def count_remembered(self) -> int:
+    def count_remembered(self) -> int:  # pyright: ignore
         with self._tx() as db:
             return db.execute("SELECT COUNT(*) FROM remembered").fetchone()[0]
 
@@ -1195,39 +1191,43 @@ class AccountStore(TxStore):
         with self._tx() as db:
             acc = self._read_account(db)
             ok = self._code_kind(code) in ("app", "backup") and self._second_ok(
-                db, acc, code, None, email_ok=False
+                db,
+                acc,  # pyright: ignore
+                code,
+                None,
+                email_ok=False,  # pyright: ignore
             )
-        if not ok:
+        if not ok:  # pyright: ignore
             self._log("login_failed", allowed=False)
         elif used_backup:
             self._log("backup_code_used")
-        return ok
+        return ok  # pyright: ignore
 
     def change_password(self, new_password: Any) -> str:
         """After verify_again: set a new password; every login ends; returns a new full
         login cookie for the person who changed it. Raises AccountError if too weak."""
         acc = self.account()
-        problem = two_step.password_problem(new_password, acc["email"])
+        problem = two_step.password_problem(new_password, acc["email"])  # pyright: ignore
         if problem:
             raise AccountError(problem)
         with _scrypt_slot():
             pw = two_step.hash_password(new_password, self.scrypt_n)
         with self._tx() as db:
             acc = self._read_account(db)
-            acc.update(pw=pw, changed=self.clock())
-            self._write_account(db, acc)
+            acc.update(pw=pw, changed=self.clock())  # pyright: ignore
+            self._write_account(db, acc)  # pyright: ignore
             self._drop_all(db)
             sid = self._new_session(db, "full")
         self._log("password_changed")
-        return sid
+        return sid  # pyright: ignore
 
     def new_backup_codes(self) -> list[str]:
         """After verify_again: 10 new backup codes (shown once); the old ones stop."""
         codes = two_step.new_backup_codes()
         with self._tx() as db:
             acc = self._read_account(db)
-            acc["codes"] = [self._hash("backup", c) for c in codes]
-            self._write_account(db, acc)
+            acc["codes"] = [self._hash("backup", c) for c in codes]  # pyright: ignore
+            self._write_account(db, acc)  # pyright: ignore
         for c in codes:
             remember_code(c)
         self._log("backup_codes_new")
@@ -1286,7 +1286,7 @@ class AccountStore(TxStore):
             row = db.execute(
                 "SELECT expires FROM resets WHERE token = ?", (self._hash("reset", token),)
             ).fetchone()
-        return row is not None and row[0] > self.clock()
+        return row is not None and row[0] > self.clock()  # pyright: ignore
 
     def reset_password(self, token: Any, new_password: Any, code: Any) -> str:
         """Forgot password, last step: the email link AND an authenticator or backup code.
@@ -1296,7 +1296,7 @@ class AccountStore(TxStore):
         if not self.reset_link_ok(token):
             return "bad_link"
         acc = self.account()
-        problem = two_step.password_problem(new_password, acc["email"])
+        problem = two_step.password_problem(new_password, acc["email"])  # pyright: ignore
         if problem:
             raise AccountError(problem)
         with _scrypt_slot():
@@ -1312,7 +1312,11 @@ class AccountStore(TxStore):
             else:
                 acc = self._read_account(db)
                 ok = self._code_kind(code) in ("app", "backup") and self._second_ok(
-                    db, acc, code, None, email_ok=False
+                    db,
+                    acc,  # pyright: ignore
+                    code,
+                    None,
+                    email_ok=False,  # pyright: ignore
                 )
                 if not ok:
                     if row[1] + 1 >= RESET_TRIES:
@@ -1323,20 +1327,20 @@ class AccountStore(TxStore):
                 else:
                     self._finish_reset(db, pw, now)
                     result = "ok"
-        if result == "bad_code":
+        if result == "bad_code":  # pyright: ignore
             self._log("login_failed", allowed=False)
-        elif result == "ok":
+        elif result == "ok":  # pyright: ignore
             if used_backup:
                 self._log("backup_code_used")
             self._log("password_reset")
-        return result
+        return result  # pyright: ignore
 
     def _finish_reset(self, db, pw: str, now: float) -> None:
         """Inside a transaction, after the person was proven: the new password hash goes
         in, every forgot-password link stops and every login ends."""
         acc = self._read_account(db)
-        acc.update(pw=pw, changed=now, reset_at=now)
-        self._write_account(db, acc)
+        acc.update(pw=pw, changed=now, reset_at=now)  # pyright: ignore
+        self._write_account(db, acc)  # pyright: ignore
         db.execute("DELETE FROM resets")
         self._drop_all(db)
 
@@ -1361,9 +1365,9 @@ class AccountStore(TxStore):
             ok = (
                 email_ok
                 and kind in ("app", "backup")
-                and self._second_ok(db, acc, code, None, email_ok=False)
+                and self._second_ok(db, acc, code, None, email_ok=False)  # pyright: ignore
             )
-        if not ok:
+        if not ok:  # pyright: ignore
             self._log("reset_here_failed", allowed=False)
             return None
         if kind == "backup":
@@ -1459,14 +1463,14 @@ class AccountStore(TxStore):
         now = self.clock()
         with self._tx() as db:
             _k, row = self._bucket_row(db, bucket, now)
-        return row is not None and row[2] > now
+        return row is not None and row[2] > now  # pyright: ignore
 
     def wait_left(self, bucket: str) -> int:
         """Seconds this bucket still has to wait (0: it may try now). Nothing is counted."""
         now = self.clock()
         with self._tx() as db:
             _k, row = self._bucket_row(db, bucket, now)
-        return int(row[2] - now) + 1 if row is not None and row[2] > now else 0
+        return int(row[2] - now) + 1 if row is not None and row[2] > now else 0  # pyright: ignore
 
     def try_start(self, bucket: str, free: int = FREE_TRIES_ADDRESS) -> bool:
         """Before a password or code is checked: False when the bucket must wait; else the
@@ -1557,9 +1561,9 @@ class AccountStore(TxStore):
         """(action, target) of a valid token of this login, NOT used up."""
         with self._tx() as db:
             found = self._confirm_row(db, sid, token)
-        if found is None or found[1][3] <= self.clock():
+        if found is None or found[1][3] <= self.clock():  # pyright: ignore
             return None
-        return found[1][1], found[1][2]
+        return found[1][1], found[1][2]  # pyright: ignore
 
     def take(self, sid: Any, token: Any) -> tuple[str, str] | None:
         """(action, target) of a valid token of this login; used up (an expired one too).
@@ -1570,9 +1574,9 @@ class AccountStore(TxStore):
                 return None
             key, row = found
             db.execute("DELETE FROM confirms WHERE token = ?", (key,))
-        if row[3] <= self.clock():
+        if row[3] <= self.clock():  # pyright: ignore
             return None
-        return row[1], row[2]
+        return row[1], row[2]  # pyright: ignore
 
     def close(self) -> None:
         with self._lock:

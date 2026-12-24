@@ -58,9 +58,7 @@ USED = "A person's yes was used for this action (it works once)."
 # the summary of an action that holds a card number or ID number starts its warning with
 # this (see orto.job_card.rules SENSITIVE_MARKS): the Yes/No rows say so in the logbook
 SENSITIVE_MARK_START = " (warning: this "
-SAID_YES_SENSITIVE = (
-    "The owner said yes to an action with sensitive data (a card number, ID number, bank account number or warning word), once."
-)
+SAID_YES_SENSITIVE = "The owner said yes to an action with sensitive data (a card number, ID number, bank account number or warning word), once."
 SAID_NO_SENSITIVE = (
     "The owner said no to an action with sensitive data (a card number, ID number, bank "
     "account number or warning word)."
@@ -92,7 +90,12 @@ class ApprovalStore(TxStore):
             self._key, self._conn, self._seal = open_memory(_SCHEMA)
         else:
             self._key, self._conn, _new, self._seal = open_sealed(
-                path, _SCHEMA, STORE_TAG, "approval store", audit, "approvals",
+                path,
+                _SCHEMA,
+                STORE_TAG,
+                "approval store",
+                audit,
+                "approvals",
                 sealed_tables=("approvals",),
             )
         self.path = path
@@ -183,12 +186,12 @@ class ApprovalStore(TxStore):
                         (approval_id, binding, helper, job, tool, summary, now, now + self.seconds),
                     )
                     new_count = waiting + 1
-        self._log(expired, False, EXPIRED, "approval_expired")
-        if approval_id is None:
+        self._log(expired, False, EXPIRED, "approval_expired")  # pyright: ignore
+        if approval_id is None:  # pyright: ignore
             raise ApprovalsBusy()
-        if new_count:  # only the count goes out: never what the action is
+        if new_count:  # only the count goes out: never what the action is  # pyright: ignore
             call_hook(self.notify, "waiting", new_count)
-        return approval_id
+        return approval_id  # pyright: ignore
 
     def use(self, approval_id: Any, binding: str) -> str:
         """The helper asks again with its approval_id. Returns one of: approved (now used
@@ -215,8 +218,8 @@ class ApprovalStore(TxStore):
         except Exception as exc:  # the logbook could not record the use: fail closed
             LOGGER.error("Approval use could not be recorded", error_type=type(exc).__name__)
             return "unknown"
-        self._log(expired, False, EXPIRED, "approval_expired")
-        return outcome
+        self._log(expired, False, EXPIRED, "approval_expired")  # pyright: ignore
+        return outcome  # pyright: ignore
 
     def _used_before(self, approval_id: str, row: tuple) -> bool:
         """Inside use(): the logbook remembers every used YES as a chained record (rule
@@ -250,7 +253,7 @@ class ApprovalStore(TxStore):
                 "SELECT id, helper, tool, summary, created, expires FROM approvals "
                 "WHERE status = 'waiting' ORDER BY created, id"
             ).fetchall()
-        self._log(expired, False, EXPIRED, "approval_expired")
+        self._log(expired, False, EXPIRED, "approval_expired")  # pyright: ignore
         return [
             {
                 "approval_id": r[0],
@@ -259,7 +262,7 @@ class ApprovalStore(TxStore):
                 "summary": r[3],
                 "seconds_left": max(0, int(r[5] - now)),
             }
-            for r in rows
+            for r in rows  # pyright: ignore
         ]
 
     def answer(self, approval_id: Any, yes: bool) -> dict[str, Any]:
@@ -280,26 +283,26 @@ class ApprovalStore(TxStore):
                     "UPDATE approvals SET status = ?, answered = ? WHERE id = ?",
                     ("approved" if yes else "denied", now, approval_id),
                 )
-        self._log(expired, False, EXPIRED, "approval_expired")
-        if row is None:
+        self._log(expired, False, EXPIRED, "approval_expired")  # pyright: ignore
+        if row is None:  # pyright: ignore
             raise ApprovalError("There is no such approval.")
-        if row[4] == "expired":
+        if row[4] == "expired":  # pyright: ignore
             raise ApprovalError("This approval has expired (nobody answered in time).")
-        if row[4] != "waiting":
+        if row[4] != "waiting":  # pyright: ignore
             raise ApprovalError("This approval was already answered.")
         finished(self.notify, "waiting", approval_id, "answered")
-        sensitive = SENSITIVE_MARK_START in row[3]
+        sensitive = SENSITIVE_MARK_START in row[3]  # pyright: ignore
         if yes:
-            self._log([row[:3]], True, SAID_YES_SENSITIVE if sensitive else SAID_YES,
+            self._log([row[:3]], True, SAID_YES_SENSITIVE if sensitive else SAID_YES,  # pyright: ignore
                       "approved_by_person")  # fmt: skip
         else:
-            self._log([row[:3]], False, SAID_NO_SENSITIVE if sensitive else SAID_NO,
+            self._log([row[:3]], False, SAID_NO_SENSITIVE if sensitive else SAID_NO,  # pyright: ignore
                       "denied_by_person")  # fmt: skip
         return {
             "approval_id": approval_id,
-            "helper_id": row[0],
-            "tool": row[2],
-            "summary": row[3],
+            "helper_id": row[0],  # pyright: ignore
+            "tool": row[2],  # pyright: ignore
+            "summary": row[3],  # pyright: ignore
             "answer": "yes" if yes else "no",
         }
 

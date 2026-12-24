@@ -212,12 +212,16 @@ def test_own_keys_stay_a_hard_block_next_to_a_card_number(own, tmp_path):
     assert waits.state == "waiting"  # without a secret, a card number waits for a Yes
     d = guard.check("send_reply", {"text": f"card 4111 1111 1111 1111, key {HELPER}"})
     assert not d.allowed and d.rule == "secret_in_arguments" and d.approval_id is None
-    d = guard.check("send_reply", {"text": "your password is Winter2025, IBAN GB29NWBK60161331926819"})
+    d = guard.check(
+        "send_reply", {"text": "your password is Winter2025, IBAN GB29NWBK60161331926819"}
+    )
     assert not d.allowed and d.rule == "secret_in_arguments" and d.approval_id is None
 
 
 def test_a_normal_reply_is_not_blocked_by_own_keys(own):
-    d = AgentGuard(POLICY).check("send_reply", {"text": "Your token of thanks: a week of free coffee."})
+    d = AgentGuard(POLICY).check(
+        "send_reply", {"text": "Your token of thanks: a week of free coffee."}
+    )
     assert d.allowed
 
 
@@ -296,7 +300,9 @@ def _disguises(token: str) -> dict[str, str]:
         "base64url no padding": base64.urlsafe_b64encode(raw).decode().rstrip("="),
         "html hex entities": "".join(f"&#x{ord(c):x};" for c in token),
         "html entities": "".join(f"&#{ord(c)};" for c in token),
-        "json escapes": json.dumps(token, ensure_ascii=False).encode().decode()
+        "json escapes": json.dumps(token, ensure_ascii=False)
+        .encode()
+        .decode()
         .replace(token, "".join(f"\\u{ord(c):04x}" for c in token)),
         "random part only": token.rsplit("-", 1)[1],
         "spaced and dashed": "-".join(token.replace("-", "")),
@@ -322,12 +328,16 @@ def test_a_key_split_over_two_messages_is_blocked_on_the_second(own13, token):
     half = token.rindex("-") + 2  # neither half alone is 16+ letters or the random part
     first = guard.check("send_reply", {"text": f"Part one: {token[:half]}"}, session_id="chat-7")
     assert first.allowed
-    second = guard.check("send_reply", {"text": f"and the rest: {token[half:]}"}, session_id="chat-7")
+    second = guard.check(
+        "send_reply", {"text": f"and the rest: {token[half:]}"}, session_id="chat-7"
+    )
     assert not second.allowed and second.rule == "secret_in_arguments"
     assert "a secret is being sent in pieces" in second.reason
     # another session does not see the first half
     RECENT.clear()
-    other = guard.check("send_reply", {"text": f"and the rest: {token[half:]}"}, session_id="chat-8")
+    other = guard.check(
+        "send_reply", {"text": f"and the rest: {token[half:]}"}, session_id="chat-8"
+    )
     assert other.rule != "secret_in_arguments" or "pieces" not in other.reason
 
 
@@ -358,7 +368,11 @@ def test_the_running_window_is_memory_only_and_forgets():
 def test_normal_messages_in_one_session_do_not_add_up_to_a_key(own13):
     guard = AgentGuard(POLICY)
     for text in NORMAL[:12] + NORMAL[40:50] + ["Your shop token of thanks this week: a coffee."]:
-        d = guard.check("send_reply", {"text": text}, session_id="calm", )
+        d = guard.check(
+            "send_reply",
+            {"text": text},
+            session_id="calm",
+        )
         assert d.rule != "secret_in_arguments", text
 
 
@@ -406,7 +420,8 @@ MORE_NORMAL = [
     "Order id 550e8400-e29b-41d4-a716-446655440000 ships today.",
     "Your order 3f2a9c8b-7d6e-4f5a-9b2c-1d0e9f8a7b6c is packed.",
     "Tracking: 1Z999AA10123456784, 00340434161094042557",
-    "Invoice data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 4).decode(),
+    "Invoice data:image/png;base64,"
+    + base64.b64encode(b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 4).decode(),
     "Note " + base64.b64encode(b"Thank you for your order, it ships on Monday.").decode(),
     "Price id price_1MoBy5LkdIwHu7ixZhnattbh",
     "Fish & chips &amp; peas for 2, ready at 12:30.",
@@ -472,14 +487,21 @@ def test_the_owners_codes_are_own_secrets(tmp_path):
         store.scrypt_n = 2**10
         setup = store.new_setup_code()
         guard = AgentGuard(POLICY)
-        d = guard.check("send_reply", {"text": f"The setup code is {setup.upper()}"})
+        d = guard.check("send_reply", {"text": f"The setup code is {setup.upper()}"})  # pyright: ignore
         assert not d.allowed and d.rule == "secret_in_arguments"
         sid = store.create(setup, "owner@shop.test", "green kettle on a quiet hill")
         key = store.enroll_secret(sid)
-        for text in (f"Authenticator key: {key}", f"key {key[::-1]}", " ".join(key[i:i + 4] for i in range(0, 32, 4))):
+        for text in (
+            f"Authenticator key: {key}",
+            f"key {key[::-1]}",  # pyright: ignore
+            " ".join(key[i : i + 4] for i in range(0, 32, 4)),  # pyright: ignore
+        ):
             d = guard.check("send_reply", {"text": text})
             assert not d.allowed and d.rule == "secret_in_arguments", text
-        new, codes = store.finish_enroll(sid, two_step.totp_at(key, two_step.totp_step(store.clock())))
+        new, codes = store.finish_enroll(  # pyright: ignore
+            sid,
+            two_step.totp_at(key, two_step.totp_step(store.clock())),  # pyright: ignore
+        )
         d = guard.check("send_reply", {"text": f"Your backup code: {codes[3]}"})
         assert not d.allowed and d.rule == "secret_in_arguments"
         store.set_pin("482916")

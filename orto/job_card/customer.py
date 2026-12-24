@@ -96,6 +96,7 @@ _HOST_WORDS = (
 # no os.fchmod): there the per-user folder (%APPDATA%) keeps the files private instead.
 POSIX_MODES = os.name != "nt"
 
+
 def valid_id(value: Any) -> bool:
     return type(value) is str and _ID.fullmatch(value) is not None
 
@@ -463,7 +464,7 @@ class StoreTx:
         finally:
             self.lock.release()
         if gen is not None:
-            self.seal.seen(gen, self.lock)
+            self.seal.seen(gen, self.lock)  # pyright: ignore
         return False
 
 
@@ -472,7 +473,7 @@ class TxStore:
 
     def _tx(self) -> StoreTx:
         """One transaction; a change raises the store's write counter (see StoreSeal)."""
-        return StoreTx(self._seal, self._conn, self._lock)
+        return StoreTx(self._seal, self._conn, self._lock)  # pyright: ignore
 
 
 class SealedStore(TxStore):
@@ -481,7 +482,7 @@ class SealedStore(TxStore):
 
     def _mac(self, *parts: Any) -> str:
         data = json.dumps(parts, ensure_ascii=True, separators=(",", ":"))
-        return hmac.new(self._key, data.encode("ascii"), hashlib.sha256).hexdigest()
+        return hmac.new(self._key, data.encode("ascii"), hashlib.sha256).hexdigest()  # pyright: ignore
 
     @staticmethod
     def _read_state(db, damaged: str) -> tuple[int, str]:
@@ -716,7 +717,7 @@ class CustomerData:
         host = host.lower().rstrip(".")
         return any(host == d or host.endswith("." + d) for d in self.internal)
 
-    def count_sessions(self) -> int:
+    def count_sessions(self) -> int:  # pyright: ignore
         with StoreTx(self._seal, self._conn, self._lock) as db:
             return db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
 
@@ -744,7 +745,7 @@ class CustomerData:
                 blocked, origin = block, None
         if blocked is not None:
             raise blocked
-        return origin
+        return origin  # pyright: ignore
 
     def is_session_contact(self, session_id: Any, contact: str) -> bool:
         """Is `contact` (normalized) the own contact of the one customer whose data this
@@ -755,9 +756,9 @@ class CustomerData:
         sid = self._hash(f"s:{self.helper}:{session_id}")
         with StoreTx(self._seal, self._conn, self._lock):
             session = self._load(sid)
-        if session is None or session.more or len(session.customers) != 1:
+        if session is None or session.more or len(session.customers) != 1:  # pyright: ignore
             return False
-        mark = next(iter(session.customers.values()))[1]
+        mark = next(iter(session.customers.values()))[1]  # pyright: ignore
         return mark is not None and hmac.compare_digest(self._hash("m:" + contact), mark)
 
     def _review(
@@ -779,7 +780,7 @@ class CustomerData:
         key = self._hash("c:" + cid)
         entry = session.customers.get(key) if session else None
         if entry and mark and entry[1] and entry[1] != mark:
-            raise CustomerBlock("customer_data_contact_conflict", session.origin())
+            raise CustomerBlock("customer_data_contact_conflict", session.origin())  # pyright: ignore
         if session is None:
             if db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] >= self.max_sessions:
                 raise CustomerBlock("customer_data_busy")

@@ -232,7 +232,9 @@ def _strip_invisible(text: str) -> str:
     return drop_invisible(text)
 
 
-_GIT_START = re.compile(r"(?:^|/)\.git[ .]*/(?:config|hooks|modules/.*(?:config|hooks))", re.IGNORECASE)
+_GIT_START = re.compile(
+    r"(?:^|/)\.git[ .]*/(?:config|hooks|modules/.*(?:config|hooks))", re.IGNORECASE
+)
 
 
 def _really_inside(path: str, roots: list[str]) -> bool:

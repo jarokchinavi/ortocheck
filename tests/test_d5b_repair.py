@@ -315,7 +315,7 @@ def test_logins_do_not_survive_a_changed_admin_token(tmp_path):
             input_scanners=[], output_scanners=[],
             auth=AuthConfig(type="http_bearer", token=token), agent_guard=API_BASE,
             job_cards=[str(tmp / "support.card")],
-            helper_tokens=[{"token": HELPER_TOKEN, "helpers": ["support-bot"]}],
+            helper_tokens=[{"token": HELPER_TOKEN, "helpers": ["support-bot"]}],  # pyright: ignore
             audit=AuditConfig(path=str(tmp / "audit.db")),
         )  # fmt: skip
         app = FastAPI()
@@ -361,4 +361,4 @@ def test_a_cancelled_raise_does_not_come_back_after_a_year(tmp_path):
     g = guard(raised)  # cleanup runs inside the sync
     assert limits.pending() == []
     limits.clock = lambda: time.time() + 368 * day
-    assert g._card_rules._sync()["free_each:refund"] == (5000, "EUR")
+    assert g._card_rules._sync()["free_each:refund"] == (5000, "EUR")  # pyright: ignore

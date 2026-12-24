@@ -34,15 +34,18 @@ def test_shared_module_is_standard_library_only():
     )
     assert out == "ok"
     src = (ROOT / "orto" / "patterns.py").read_text()
-    assert [l for l in src.splitlines() if l.startswith(("import ", "from "))] == [
-        "from __future__ import annotations",
-        "import base64",  # Dec 13: decoded copies of a text (disguised_views), standard library
-        "import binascii",
-        "import codecs",
-        "import html",
-        "import re",
-        "from .iban import IBAN_LENGTHS, iban_spans, iban_valid, scan_text",  # the shared IBAN helper (standard library)
-    ]
+    assert (
+        [l for l in src.splitlines() if l.startswith(("import ", "from "))]
+        == [
+            "from __future__ import annotations",
+            "import base64",  # Dec 13: decoded copies of a text (disguised_views), standard library
+            "import binascii",
+            "import codecs",
+            "import html",
+            "import re",
+            "from .iban import IBAN_LENGTHS, iban_spans, iban_valid, scan_text",  # the shared IBAN helper (standard library)
+        ]
+    )
     iban = (ROOT / "orto" / "iban.py").read_text()
     assert [l for l in iban.splitlines() if l.startswith(("import ", "from "))] == [
         "from __future__ import annotations",

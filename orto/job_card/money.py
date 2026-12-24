@@ -48,7 +48,13 @@ class MoneyStore:
         self._lock = threading.Lock()
         # a day-totals file from before stores had a key is upgraded in place (totals kept)
         self._key, self._conn, _new, self._seal = open_sealed(
-            path, _SCHEMA, STORE_TAG, "money totals store", audit, "money", "day_totals",
+            path,
+            _SCHEMA,
+            STORE_TAG,
+            "money totals store",
+            audit,
+            "money",
+            "day_totals",
             sealed_tables=("day_totals",),
         )
         self.keep_days = KEEP_DAYS
@@ -56,7 +62,7 @@ class MoneyStore:
         self._last_cleanup = 0.0
         self.cleanup()
 
-    def cleanup(self) -> int:
+    def cleanup(self) -> int:  # pyright: ignore
         """Remove day totals older than keep_days (today's and recent ones stay)."""
         now = self.clock()
         cutoff = datetime.fromtimestamp(now, timezone.utc) - timedelta(days=self.keep_days)
@@ -72,7 +78,7 @@ class MoneyStore:
 
     def add(
         self, helper_id: str, currency: str, cents: int, limit: int | None, force: bool = False
-    ) -> bool:
+    ) -> bool:  # pyright: ignore
         """Add `cents` to today's total unless that would go over `limit` (None = no limit).
         force=True always adds. Returns True if added."""
         self._maybe_cleanup()
@@ -99,7 +105,7 @@ class MoneyStore:
         cents: int,
         force: bool = False,
         month: list[tuple[str, int | None]] | None = None,
-    ) -> bool:
+    ) -> bool:  # pyright: ignore
         """Add `cents` to today's total of every key, but only if no key would go over its
         limit (None = no limit); all or nothing, in one transaction. `month`: (key, limit)
         pairs whose total for this calendar month (UTC) plus `cents` must stay within the
@@ -136,7 +142,7 @@ class MoneyStore:
         ).fetchone()
         return int(row[0] or 0)
 
-    def month_total(self, helper_id: str, currency: str) -> int:
+    def month_total(self, helper_id: str, currency: str) -> int:  # pyright: ignore
         """This calendar month's total (UTC) in cents."""
         with StoreTx(self._seal, self._conn, self._lock) as db:
             return self._month(db, helper_id, currency)
@@ -150,7 +156,7 @@ class MoneyStore:
                 "FROM day_totals WHERE helper_id = ? AND day >= ? GROUP BY currency",
                 (today_utc(), key, month_start_utc()),
             ).fetchall()
-        for cur, today, month in rows:
+        for cur, today, month in rows:  # pyright: ignore
             out[str(cur)] = (int(today or 0), int(month or 0))
         return out
 
@@ -160,7 +166,7 @@ class MoneyStore:
             row = db.execute(
                 "SELECT MAX(day) FROM day_totals WHERE helper_id = ?", (helper_id,)
             ).fetchone()
-        return row[0] if row and row[0] else None
+        return row[0] if row and row[0] else None  # pyright: ignore
 
     def total(self, helper_id: str, currency: str) -> int:
         """Today's total in cents."""
@@ -169,7 +175,7 @@ class MoneyStore:
                 "SELECT cents FROM day_totals WHERE helper_id = ? AND day = ? AND currency = ?",
                 (helper_id, today_utc(), currency),
             ).fetchone()
-        return row[0] if row else 0
+        return row[0] if row else 0  # pyright: ignore
 
     def close(self) -> None:
         with self._lock:

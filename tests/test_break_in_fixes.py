@@ -279,8 +279,8 @@ def test_a_list_of_years_is_not_a_card_number():
 def test_the_error_file_never_holds_the_setup_code(tmp_path):
     path = Path(__file__).resolve().parent.parent / "desktop" / "launcher.py"
     spec = importlib.util.spec_from_file_location("orto_launcher_break_in", path)
-    launcher = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(launcher)
+    launcher = importlib.util.module_from_spec(spec)  # pyright: ignore
+    spec.loader.exec_module(launcher)  # pyright: ignore
     said = "type this one-time setup code:\n\n    ef9185-32d9bc-0ae81d-4b7902\n\nIt works once"
     try:
         raise RuntimeError("Orto did not answer.\n" + said)
@@ -337,12 +337,12 @@ def test_a_file_from_the_version_before_is_kept_and_then_sealed(tmp_path):
     path = str(tmp_path / "approvals.db")
     store, binding, aid = _waiting(path, audit)
     store.answer(aid, True)
-    text = customer._read_meta(store._conn, "gen").partition(":")[0]
+    text = customer._read_meta(store._conn, "gen").partition(":")[0]  # pyright: ignore
     before = f"{text}:{customer._seal_mac(store._key, 'gen', text)}"  # the seal as it was
     customer._put_meta(store._conn, "gen", before)
     store.close()
     store = ApprovalStore(path, audit=audit)  # the update: nothing is lost
-    assert customer._read_meta(store._conn, "gen").startswith(f"{int(text) + 1}:")
+    assert customer._read_meta(store._conn, "gen").startswith(f"{int(text) + 1}:")  # pyright: ignore
     assert store.use(aid, binding) == "approved"
     store.close()
     _outside(path, f"UPDATE meta SET v = '{before}' WHERE k = 'gen'",

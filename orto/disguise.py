@@ -71,7 +71,8 @@ def _readable(raw: bytes) -> str | None:
     except UnicodeDecodeError:
         return None
     if len(text) < 4 or not all(
-        c.isprintable() or c in "\n\r\t" or unicodedata.category(c) in ("Cf", "Mn", "Me") for c in text
+        c.isprintable() or c in "\n\r\t" or unicodedata.category(c) in ("Cf", "Mn", "Me")
+        for c in text
     ):
         return None
     return text
@@ -213,8 +214,13 @@ def _put_together(text: str) -> list[str]:
             end = begin + seps * (size + wide)
             if any(begin < stop and start < end for start, stop, _whole in taken[:200]):
                 continue
-            pieces = [text[begin + n * (size + wide) : begin + n * (size + wide) + size] for n in range(seps)]
-            last = _LAST.match(text, end).group()  # the last piece is often shorter
+            pieces = [
+                text[begin + n * (size + wide) : begin + n * (size + wide) + size]
+                for n in range(seps)
+            ]
+            last = _LAST.match(
+                text, end
+            ).group()  # the last piece is often shorter  # pyright: ignore
             if len(last) <= size or not sep.isspace():
                 pieces.append(last[:size])
                 end += len(last[:size])

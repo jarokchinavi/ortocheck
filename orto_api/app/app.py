@@ -262,7 +262,9 @@ class TokenGuesses:
         now = self.clock()
         with self.lock:
             if len(self.fails) >= self.MAX_ADDRESSES and who not in self.fails:
-                for key in [k for k, v in self.fails.items() if not v or now - v[-1] > WRONG_TOKEN_WINDOW]:
+                for key in [
+                    k for k, v in self.fails.items() if not v or now - v[-1] > WRONG_TOKEN_WINDOW
+                ]:
                     del self.fails[key]
                 if len(self.fails) >= self.MAX_ADDRESSES:
                     return  # table full of fresh guessers: keep what we have
@@ -600,7 +602,9 @@ def _open_supplier_limits(audit: AuditLog | None) -> SupplierLimits | DamagedSup
         store = SupplierLimits(path, audit=audit)
         store.overview()
     except ValueError as exc:
-        LOGGER.error("Supplier limits store is damaged: every supplier payment waits", error=str(exc))
+        LOGGER.error(
+            "Supplier limits store is damaged: every supplier payment waits", error=str(exc)
+        )
         return DamagedSupplierLimits(str(exc))
     return store
 
@@ -882,7 +886,9 @@ def _register_approval_routes(
             owner's password (owner_password). Active after 24 hours, can be cancelled."""
             await admin_only(request)
             await owner_password_ok(request, body.owner_password)
-            result = await asyncio.to_thread(site_call, sites.trust, body.host, body.move_from_blocked)
+            result = await asyncio.to_thread(
+                site_call, sites.trust, body.host, body.move_from_blocked
+            )
             return await trust_started(result)
 
         @app.post("/links/trusted/remove", tags=["Links"])
@@ -926,7 +932,7 @@ def _register_approval_routes(
 
         @app.post("/links/held/{approval_id}/trust", tags=["Links"])
         async def trust_held(approval_id: str, body: TrustHeldRequest, request: Request):
-            """"Always trust this website" (Owner, Dec 7): needs the admin key AND the owner's
+            """ "Always trust this website" (Owner, Dec 7): needs the admin key AND the owner's
             password. Active after 24 hours, can be cancelled. Allowing the one action once
             stays on the dashboard."""
             await admin_only(request)
@@ -940,7 +946,7 @@ def _register_approval_routes(
                     try:
                         move = host in held["on_blocked_list"] and body.move_from_blocked
                         made.append(sites.trust(host, move))
-                    except SiteError as exc:
+                    except SiteError as exc:  # noqa: PERF203
                         error = error or exc
                 if not made and error is not None:
                     raise error
@@ -1004,7 +1010,7 @@ def _register_approval_routes(
         async def trust_held_payee(
             approval_id: str, request: Request, body: OwnerPasswordRequest | None = None
         ):
-            """"Always trust this payee" (Owner, Dec 7): needs the admin key AND the owner's
+            """ "Always trust this payee" (Owner, Dec 7): needs the admin key AND the owner's
             password. Active after 24 hours, can be cancelled. Saying Yes to the waiting
             payment itself stays on the dashboard."""
             await admin_only(request)
@@ -1432,7 +1438,9 @@ def register_routes(
         if bound is None:
             await check_auth.verify_request(http_request)  # 401/403 if not the admin token
         if _has_duplicate_keys(await http_request.body()):
-            decision = Decision(False, DUPLICATE_KEY, "duplicate_key", 0.7, tool_label(request.tool))
+            decision = Decision(
+                False, DUPLICATE_KEY, "duplicate_key", 0.7, tool_label(request.tool)
+            )
             return await refuse(decision)
         helper_id = request.helper_id
         if helper_id is not None and helper_id.isascii():
@@ -1497,8 +1505,16 @@ def register_routes(
     # login ends, remembered devices are forgotten, alert + logbook (money waits meanwhile)
     money_hold.start_hold(audit, accounts, alerts)
     _register_approval_routes(
-        app, config, check_auth, helper_tokens, approvals, Waiting(limits, changes), logins,
-        accounts, sites, payees,
+        app,
+        config,
+        check_auth,
+        helper_tokens,
+        approvals,
+        Waiting(limits, changes),
+        logins,
+        accounts,
+        sites,
+        payees,
     )
     app.state.card_changes = changes
     app.state.owner_notes = _open_owner_notes(audit) if config.dashboard.enabled else None
