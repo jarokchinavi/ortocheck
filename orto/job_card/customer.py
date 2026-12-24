@@ -53,6 +53,7 @@ from orto.agent_guard.guard import (
     email_spans,
 )
 from orto.audit import OlderStoreError, register_reasons
+from orto.disguise import WHOLE, plain_copies
 from orto.phone import normalize_phone
 from orto.util import get_logger
 
@@ -273,7 +274,9 @@ register_reasons([STORE_CREATED, STORE_RESET, STORE_ADOPTED])
 # (a write counter, raised by every transaction that changes something). In the logbook's
 # list of stores (keyed, covered by the anchor): the store's instance id and the highest
 # counter seen. So a store from another install, a different store file, or an older copy
-# put back (rollback) is refused at start.
+# put back (rollback) is refused at start. For a store with sealed tables (approvals, money
+# totals, phone page logins) the counter also covers every row in them: a row changed, added or
+# removed by another program ("waiting" made "approved") is refused.
 
 
 def _seal_mac(key: bytes, *parts: Any) -> str:
@@ -301,9 +304,11 @@ class StoreSeal:
     """The write counter of one store, mirrored to the logbook after every change."""
 
     def __init__(
-        self, conn: sqlite3.Connection, key: bytes, audit: Any = None, db_path: str | None = None
-    ) -> None:
+        self, conn: sqlite3.Connection, key: bytes, audit: Any = None, db_path: str | None = None,
+        tables: tuple[str, ...] = (),
+    ) -> None:  # fmt: skip
         self.conn, self.key, self.audit, self.path = conn, key, audit, db_path
+        self.tables = tables  # their rows are sealed too (names from our own code only)
         self.mark = 0  # the highest counter this process has seen in the file (in memory)
 
     def _older(self) -> ValueError:
@@ -325,20 +330,58 @@ class StoreSeal:
                 raise self._older()
         self.mark = gen
 
+    def _gen_mac(self, text: str) -> str:
+        """The seal of a counter value, and of every row in the sealed tables."""
+        if not self.tables:
+            return _seal_mac(self.key, "gen", text)
+        rows = [
+            [table, sorted(json.dumps(row) for row in self.conn.execute(f"SELECT * FROM {table}"))]
+            for table in self.tables
+        ]
+        return _seal_mac(self.key, "gen+rows", text, rows)
+
     def gen(self) -> int | None:
-        """The counter, or None if missing. Raises ValueError if it was changed."""
-        raw = _read_meta(self.conn, "gen")
-        if raw is None:
-            return None
-        text, _, mac = raw.partition(":")
-        if not text.isdigit() or not hmac.compare_digest(mac, _seal_mac(self.key, "gen", text)):
-            raise ValueError(
-                f"{self.path}: the store's write counter was changed outside Orto.{reset_hint(str(self.path))}"
-            )
-        return int(text)
+        """The counter, or None if missing. Raises ValueError if it, or a row in a sealed
+        table, was changed outside Orto."""
+        own = bool(self.tables) and not self.conn.in_transaction
+        if own:  # the counter and the rows of one moment, also while another process writes
+            self.conn.execute("BEGIN")
+        try:
+            raw = _read_meta(self.conn, "gen")
+            if raw is None:
+                return None
+            text, _, mac = raw.partition(":")
+            if not text.isdigit() or not hmac.compare_digest(mac, self._gen_mac(text)):
+                raise ValueError(
+                    f"{self.path}: the store was changed outside Orto (its write counter or "
+                    f"its rows).{reset_hint(str(self.path))}"
+                )
+            return int(text)
+        finally:
+            if own:
+                self.conn.execute("COMMIT")
+
+    def seal_rows(self) -> None:
+        """At open: a store from before its rows were sealed gets that seal once (the counter
+        goes up, so the old kind of seal is an older copy from now on)."""
+        if not self.tables:
+            return
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            text, _, mac = (_read_meta(self.conn, "gen") or "").partition(":")
+            old = text.isdigit() and hmac.compare_digest(mac, _seal_mac(self.key, "gen", text))
+            if old and self.audit is not None and hasattr(self.audit, "store_mark"):
+                logged = self.audit.store_mark(self.path)
+                old = logged is None or int(text) >= logged  # an older copy: refused as usual
+            if old:
+                self.set_gen(int(text) + 1)
+            self.conn.execute("COMMIT")
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
 
     def set_gen(self, gen: int) -> None:
-        _put_meta(self.conn, "gen", f"{gen}:{_seal_mac(self.key, 'gen', str(gen))}")
+        _put_meta(self.conn, "gen", f"{gen}:{self._gen_mac(str(gen))}")
 
     def bind(self, install_id: str) -> None:
         _put_meta(self.conn, "bind", _seal_mac(self.key, "bind", install_id))
@@ -351,7 +394,11 @@ class StoreSeal:
 
     def bump(self) -> int:
         """Inside the store's transaction: the next counter value."""
-        gen = (self.gen() or 0) + 1
+        if self.tables:  # checked when the transaction began; the rows are changed now
+            text = (_read_meta(self.conn, "gen") or "0").partition(":")[0]
+            gen = int(text) + 1
+        else:
+            gen = (self.gen() or 0) + 1
         self.set_gen(gen)
         self.mark = max(self.mark, gen)
         return gen
@@ -475,6 +522,7 @@ def open_sealed(
     audit: Any = None,
     name: str | None = None,
     legacy_table: str | None = None,
+    sealed_tables: tuple[str, ...] = (),
 ) -> tuple[bytes, sqlite3.Connection, bool, StoreSeal]:
     """Open a store (or, only when BOTH files are absent, create it); returns the key, the
     connection, whether it was created just now and its seal. Never resets by itself.
@@ -484,7 +532,8 @@ def open_sealed(
     of starting fresh; only `python -m orto reset-store` allows a fresh start. A store from
     another install, a different store file in its place, or an older copy put back is
     refused too. legacy_table: a file from before stores had a key and seal, holding this
-    table, is upgraded in place (its data kept) when the logbook does not know the store."""
+    table, is upgraded in place (its data kept) when the logbook does not know the store.
+    sealed_tables: every row in them is covered by the seal (see StoreSeal)."""
     key_path = db_path + ".key"
     problem = None
     if legacy_table is not None:
@@ -502,7 +551,7 @@ def open_sealed(
             except FileExistsError:
                 pass
             else:
-                seal = StoreSeal(conn, key, audit, db_path)
+                seal = StoreSeal(conn, key, audit, db_path, sealed_tables)
                 try:
                     if audit is not None and hasattr(audit, "install_id"):
                         seal.bind(audit.install_id)
@@ -522,8 +571,9 @@ def open_sealed(
             problem = exc
             time.sleep(0.1)
             continue
-        seal = StoreSeal(conn, key, audit, db_path)
+        seal = StoreSeal(conn, key, audit, db_path, sealed_tables)
         try:
+            seal.seal_rows()
             _check_seal(seal, db_path, what, name)
             seal.mark = seal.gen() or 0
         except BaseException:
@@ -802,6 +852,9 @@ class CustomerData:
         views, keys = arg_views(args)
         if kind == "email":
             found = email_addresses(views)
+            if found:  # one more in disguise (web codes, base64 ...) counts as well
+                copies = [c for c, how in plain_copies(views) if how == WHOLE and "@" in c]
+                found = list(dict.fromkeys([*found, *email_addresses(copies)]))
             for address in found or [None]:
                 if address is None:  # no address, or one in an odd form
                     raise block

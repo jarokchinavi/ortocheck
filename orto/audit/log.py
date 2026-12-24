@@ -170,6 +170,12 @@ def _optional(value: Any) -> str | None:
     return None if value is None else _label(value)
 
 
+def _yes_no(value: Any) -> Any:
+    """0 or 1 from the file as False or True; any other value stays as it is, so that its
+    record no longer fits its hash (a 2 would pass as True but is not found by a filter)."""
+    return bool(value) if value in (0, 1) else value
+
+
 class AuditLog:
     """SQLite logbook. Interface: write(record), query(**filters), verify(), cleanup().
 
@@ -906,7 +912,7 @@ class AuditLog:
                 f"SELECT {', '.join(_COLUMNS)} FROM records ORDER BY seq ASC"
             ):
                 rec = AuditRecord(**dict(zip(_FIELDS, row)))
-                rec.allowed = bool(rec.allowed)
+                rec.allowed = _yes_no(rec.allowed)
                 if rec.seq != seq + 1:
                     seq, prev, problem = skip_gaps(seq, prev)
                     if problem:
@@ -1108,7 +1114,7 @@ class AuditLog:
             f"SELECT {', '.join(_COLUMNS)} FROM records ORDER BY seq ASC"
         ):
             rec = AuditRecord(**dict(zip(_FIELDS, row)))
-            rec.allowed = bool(rec.allowed)
+            rec.allowed = _yes_no(rec.allowed)
             if not skip_gaps() or rec.seq != seq + 1 or rec.prev_hash != prev:
                 return None
             ts = str(rec.ts)

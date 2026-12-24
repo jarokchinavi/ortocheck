@@ -349,7 +349,8 @@ def test_http_only_the_url_may_name_a_host(tmp_path):
         {"note": "paste.evil.test"},
     ):
         d = g.check("fetch_page", {"url": url, **extra}, session_id="s1")
-        assert d.rule == OUT, extra
+        # a proxy on another website is refused before the customer check is even needed
+        assert d.rule == ("url_not_allowed" if "proxy" in extra else OUT), extra
     for extra in ({"proxy": "relay.shop.test:3128"}, {"note": "version 1.2"}, {"q": "hello"}):
         assert g.check("fetch_page", {"url": url, **extra}, session_id="s1").allowed, extra
 

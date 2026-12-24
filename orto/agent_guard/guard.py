@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import html
 import ipaddress
 import json
 import os
@@ -32,20 +33,30 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from orto.audit import open_audit, record_decision, register_reasons
-from orto.iban import iban_spans_loose
+from orto.disguise import CUT, WHOLE, clean, glued, joined_pieces, plain_copies
+from orto.iban import IBAN_LENGTHS, drop_invisible, iban_spans_loose, iban_valid
 from orto.net_safety import is_internal_hostname, is_printable_ascii, is_safe_public_url
 from orto.own_secrets import RECENT as RECENT_TEXT, REGISTRY as OWN_SECRETS
 from orto.patterns import (  # noqa: F401  (old names stay importable from here)
     _DOMAIN_CHARS,
     _LOCAL_CHARS,
+    HIDDEN_KEY_PATTERNS,
+    PASSWORD_NEXT,
     SPLIT_KEY_PATTERNS,
     _looks_like_card,
     _luhn_ok,
+    card_in_pieces,
     contains_card,
     disguised_views,
     email_spans,
     find_ibans,
     find_loose_secret,
+    hidden_card,
+    password_put_together,
+    squeezed_ibans,
+    squeezed_id,
+    squeezed_key,
+    usual_iban,
 )
 from orto.phone import phone_spans
 from orto.util import get_logger
@@ -86,7 +97,14 @@ _B64_TOKENS = (re.compile(r"[A-Za-z0-9+/_-]{16,}={0,2}"), re.compile(r"[A-Za-z0-
 _SHELL_SAFE = re.compile(r"[A-Za-z0-9 _./:=,@%+-]+")
 _TEXT_KINDS = ("plain", "email")  # actions whose links are message text, not fetched
 _RECIPIENT_PARTS = ("to", "cc", "bcc", "recipient", "email", "mail", "address")
-_PATH_PARTS = ("path", "file", "dest", "target")
+_PATH_PARTS = ("path", "file", "dest", "target", "output", "folder", "directory", "source")
+# a value that is a path, whatever its name is
+_PATH_LIKE = re.compile(
+    r"\s*(?:(?:[~$%/\\]|\.{1,2}[/\\]|[A-Za-z]:[/\\]|file:)[^\s]{1,400}"
+    r"|(?:~|[A-Za-z]:|\\)?[/\\][^\s/\\]{1,100}[/\\][^\n]{1,400}"  # may hold spaces
+    r"|[^\s]{0,200}[/\\]\.\.[/\\][^\n]{0,200})\s*"
+)
+_HOST_NAMES = ("host", "proxy", "webhook", "callback", "redirect", "endpoint", "server")
 _URL_PARTS = ("url", "uri", "link")
 _ADDR = re.compile(r"[A-Za-z0-9._+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 _DISPLAY_NAME = re.compile(r"[A-Za-z0-9 ._-]*")
@@ -211,10 +229,10 @@ def _str_values(value: Any) -> list[str]:
 
 def _strip_invisible(text: str) -> str:
     """Remove zero-width and other format characters (Unicode category Cf)."""
-    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return drop_invisible(text)
 
 
-_GIT_START = re.compile(r"(?:^|/)\.git/(?:config|hooks|modules/.*(?:config|hooks))", re.IGNORECASE)
+_GIT_START = re.compile(r"(?:^|/)\.git[ .]*/(?:config|hooks|modules/.*(?:config|hooks))", re.IGNORECASE)
 
 
 def _really_inside(path: str, roots: list[str]) -> bool:
@@ -239,6 +257,21 @@ def _key_in_pieces(values: list[str]) -> bool:
             whole = "".join(order[i : i + 6])
             if any(rx.search(whole) for rx in SPLIT_KEY_PATTERNS):
                 return True
+    return False
+
+
+def _password_next(values: list[str]) -> bool:
+    """ "my password is " at the end of one value, the password at the start of the next."""
+    parts = [clean(v) for v in values if v][:200]
+    for one, two in zip(parts, parts[1:]):
+        m = PASSWORD_NEXT.search(one[-200:])
+        if m is None:
+            continue
+        start, rest = m.group("start"), two.split()
+        if start and not (any(c.isdigit() for c in start) or any(map(str.isupper, start[1:]))):
+            continue
+        if rest and find_loose_secret(f"password: {start}{rest[0]}"):
+            return True
     return False
 
 
@@ -513,6 +546,7 @@ class AgentGuard:
         # set by assistant rules with "only my links": a URL host the business trusts (or a held
         # link a person may allow) passes the allow-list step; every other URL check stays
         self._url_extra = None
+        self._own_domains: list[str] = []
         # set by assistant rules with "only my links": a link in the TEXT of a plain or email
         # action (a message, not a web request the tool makes) skips the policy url_hosts
         # step here; the card's only-my-links check decides it (trusted -> passes, else held
@@ -778,9 +812,23 @@ class AgentGuard:
                     raise _Block(name, f"Blocked: an argument {why}.")
 
         values = [t for t in texts if t not in key_names]
+        self._local.copies = plain_copies(
+            [
+                "\n".join(values),
+                "\n".join(k for k in key_names if len(k) > 10),
+            ],
+            [
+                "".join(values),  # a value cut over arguments that follow each other
+                "".join(values[::-1]),
+                *glued(values),
+            ],
+        )
+        if self._local.copies.too_much:
+            raise _Block("arguments_too_large", "Arguments are too complex to check.", 0.5)
         goes_out = self._goes_out(tool)
         self._check_private_data(views, values, goes_out)
         self._check_secrets(views, keys, values, goes_out)
+        self._check_hidden_private(views, values)
 
         url_hosts = rule.get("url_hosts", []) + self.policy["url_hosts"]
         defer = self._defer_text_urls and rule["kind"] in _TEXT_KINDS
@@ -850,6 +898,56 @@ class AgentGuard:
         Yes on the dashboard. Secrets are checked after this and are never softened."""
         if not self.policy["block_private_data"] or self._switched_off("sensitive"):
             return
+        self._check_plain_private(views, values, outgoing)
+
+    def _check_hidden_private(self, views: list[str], values: list[str]) -> None:
+        """The same data in disguise (orto.disguise). After the check for keys: a hidden key
+        is a hard block, this may only be a wait."""
+        if not self.policy["block_private_data"] or self._switched_off("sensitive"):
+            return
+        local = self._local
+        if local.sensitive not in (None, "sensitive_iban") or local.fallback:
+            return
+        found = self._hidden_private(views, values)
+        if found is None:
+            return
+        if not self._soft_private:
+            raise _Block("private_data", SENSITIVE_RULES[found], 0.9)
+        if local.sensitive is None:
+            local.sensitive = found
+        # a payment's own account may be waived by the card: a hidden one never is
+        local.fallback = found
+
+    def _hidden_private(self, views: list[str], values: list[str]) -> str | None:
+        """The SENSITIVE_RULES name of a card number, ID number or bank account that only
+        shows with the disguise taken off, or cut over values that follow each other."""
+        known = {iban for value in values for iban in find_ibans(value)}  # there for all to see
+        for copy, kind in self._local.copies:
+            if hidden_card(copy):
+                return "sensitive_card_number"
+            if self._holds_id(copy) or squeezed_id(copy):
+                return "sensitive_id_number"
+            ibans = [i for i in find_ibans(copy) if kind == WHOLE or usual_iban(i)]
+            if any(iban not in known for iban in ibans + squeezed_ibans(copy)):
+                return "sensitive_iban"
+        for parts in joined_pieces(values):
+            if card_in_pieces(parts):
+                return "sensitive_card_number"
+            whole = "".join(parts)
+            if len(whole) == 11 and self._holds_id(whole):
+                return "sensitive_id_number"
+            if 15 <= len(whole) <= 60:
+                compact = re.sub(r"[^A-Za-z0-9]", "", whole).upper()
+                if iban_valid(compact) and compact[:2] in IBAN_LENGTHS and compact not in known:
+                    return "sensitive_iban"
+        return None
+
+    def _check_plain_private(
+        self,
+        views: list[str],
+        values: list[str] | None = None,
+        outgoing: bool = True,
+    ) -> None:
         for view in views:
             for name, rx, why in self._private:
                 if rx.search(view):
@@ -871,7 +969,7 @@ class AgentGuard:
                 # what else is there besides the IBAN(s): the card (see the review) may waive
                 # a payment's own IBAN and must then still hold the ID number or word
                 blank = [_blank_ibans(view) for view in views]
-                if any(rx.search(view) for view in blank for _r, rx, _w in self._private):
+                if any(self._holds_id(view) for view in blank):
                     self._local.fallback = "sensitive_id_number"
                 elif outgoing and not self._switched_off("words"):
                     word = self._find_warning_word([_blank_ibans(v) for v in values or []])
@@ -889,6 +987,9 @@ class AgentGuard:
             and not self._switched_off("words")
         ):
             self._check_warning_words(values or [])
+
+    def _holds_id(self, view: str) -> bool:
+        return any(rx.search(view) for _r, rx, _w in self._private)
 
     def _goes_out(self, tool: Any) -> bool:
         """False only for a read-only action: one marked "which sends nothing out", or one
@@ -922,7 +1023,9 @@ class AgentGuard:
                 words = self._words.active_words()
             except Exception as exc:  # noqa: BLE001 (fail safe: the starter list)
                 LOGGER.error("Warning words cannot be read", error_type=type(exc).__name__)
-        for view in _views(values, values, self.policy["max_arg_chars"] * 16):
+        views = _views(values, values, self.policy["max_arg_chars"] * 16)
+        views += [clean(html.unescape(v)) for v in views]  # look-alike letters, web codes
+        for view in views:
             word = find_word(view, words)
             if word is not None:
                 return word
@@ -949,7 +1052,9 @@ class AgentGuard:
         and put together from pieces, also over the last messages the same helper sent in
         the same session (own_secrets.RECENT, memory only)."""
         extra = disguised_views(views)
-        if OWN_SECRETS.found_in(views + [view for view, _ in extra]):
+        if OWN_SECRETS.found_in(
+            views + [view for view, _ in extra] + [copy for copy, _ in self._local.copies]
+        ):
             raise _Block(
                 "secret_in_arguments",
                 "Blocked: an argument holds one of Orto's own keys. It must never be sent.",
@@ -980,6 +1085,7 @@ class AgentGuard:
                         "secret_in_arguments",
                         "Blocked: an argument is named like a password or key.",
                     )
+        whole = set(views)  # checked above
         for view, bare in [(view, True) for view in views] + extra:
             if any(rx.search(view) for rx in SECRET_PATTERNS) or find_loose_secret(view, bare):
                 raise _Block(
@@ -991,7 +1097,17 @@ class AgentGuard:
                     raise _Block(
                         "secret_in_arguments", "Blocked: an argument contains a Bearer/Basic token."
                     )
-        if _key_in_pieces(values or []):
+        for copy, kind in self._local.copies:
+            loose = (
+                password_put_together(copy)
+                if kind == CUT
+                else copy not in whole and find_loose_secret(copy, kind == WHOLE)
+            )
+            if any(rx.search(copy) for rx in HIDDEN_KEY_PATTERNS) or squeezed_key(copy) or loose:
+                raise _Block(
+                    "secret_in_arguments", "Blocked: an argument contains a password or key."
+                )
+        if _key_in_pieces(values or []) or _password_next(values or []):
             raise _Block("secret_in_arguments", "Blocked: an argument contains a password or key.")
         if self._secrets_scanner is None:
             from orto.input_scanners.secrets import Secrets  # reuse the Secrets scanner
@@ -1137,6 +1253,15 @@ class AgentGuard:
         if not named or any(v in (None, "") for v in named):
             raise _Block("url_missing", "Blocked: no URL found to check.", 0.5)
         # (each of them was already checked strictly in _check)
+        hosts = rule.get("url_hosts", []) + self.policy["url_hosts"]
+        own = self.job_card.internal_domains if self.job_card else self._own_domains
+        hosts += [h for d in own for h in (d, "*." + d)]  # the business's own websites
+        for key, value in keys:  # another website that gets the answer, or is asked instead
+            if type(value) is not str or not any(p in _norm_key(key) for p in _HOST_NAMES):
+                continue
+            value = value.strip(" ")
+            if value and (" " not in value or "://" in value):  # not a sentence
+                self._check_url(value if "://" in value else "https://" + value, hosts)
 
     # ---- shell --------------------------------------------------------------------
 
@@ -1184,6 +1309,10 @@ class AgentGuard:
                         "shell_git_write", "Blocked: 'git branch' may only list branches.", 0.8
                     )
         for word in rest:
+            if ".." in word.split("=", 1)[-1].split("/"):  # climbs out of the folder it is in
+                raise _Block(
+                    "path_not_allowed", "Blocked: the path is outside the allowed folders.", 0.8
+                )
             if word.startswith("-") and word not in spec["options"]:
                 raise _Block(
                     "shell_option_not_allowed",
@@ -1218,6 +1347,9 @@ class AgentGuard:
         main = rule.get("path_arg", "path")
         values = [v for k, v in keys if k == main or any(p in _norm_key(k) for p in _PATH_PARTS)]
         paths = [p for v in values for p in _str_values(v)]
+        paths += [
+            v for _k, v in keys if type(v) is str and v not in paths and _PATH_LIKE.fullmatch(v)
+        ]
         if not paths or any(not p for p in paths):
             raise _Block("path_missing", "Blocked: no file path found to check.", 0.5)
         for raw in paths:

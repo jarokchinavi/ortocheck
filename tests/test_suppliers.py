@@ -11,13 +11,23 @@ import pytest
 
 from orto.agent_guard import AgentGuard
 from orto.job_card import JobCard, supplier_limits as sl
+from orto.job_card.customer import StoreTx
 from orto.job_card.limits import LimitStore
 from orto.job_card.money import MoneyStore
 from orto.job_card.supplier_limits import DamagedSupplierLimits, SupplierLimitError, SupplierLimits
 from orto.job_card.trusted_payees import PayeeError, TrustedPayees
 from tests.dashboard_kit import FixedClock as Clock
 from tests.test_only_my_payees import (
-    BASE, CARD, DAY, ONLY, OTHER, SUPPLIER, THIRD, creds, pay, spaced,
+    BASE,
+    CARD,
+    DAY,
+    ONLY,
+    OTHER,
+    SUPPLIER,
+    THIRD,
+    creds,
+    pay,
+    spaced,
 )
 
 HOUR = 3600
@@ -153,9 +163,7 @@ def test_money_store_month_total_last_day_and_key_totals(tmp_path):
     assert not m.add_multi([(key, None)], "EUR", 600, month=[(key, 2000)])
     assert m.add_multi([(key, None)], "EUR", 500, month=[(key, 2000)])
     assert m.month_total(key, "EUR") == 2000
-    import sqlite3
-
-    with sqlite3.connect(str(tmp_path / "m.db")) as db:  # an older month does not count
+    with StoreTx(m._seal, m._conn, m._lock) as db:  # an older month does not count
         db.execute("INSERT INTO day_totals VALUES (?, '2020-01-05', 'EUR', 99999)", (key,))
     assert m.month_total(key, "EUR") == 2000
 
@@ -213,9 +221,7 @@ def test_month_limit_and_day_totals_reset(tmp_path, live):
     give_limits(sup, pid, clock, each=5000, day=5000, month=9000)
     assert check(g, "50.00").allowed
     store = g._card_rules.store
-    import sqlite3
-
-    with sqlite3.connect(store.path) as db:  # earlier days of this month
+    with StoreTx(store._seal, store._conn, store._lock) as db:  # earlier days of this month
         db.execute("UPDATE day_totals SET day = ? WHERE helper_id = ?",
                    (__import__("orto.job_card.money", fromlist=["x"]).month_start_utc(),
                     "payee:" + pid))  # fmt: skip

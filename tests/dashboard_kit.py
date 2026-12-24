@@ -3,6 +3,7 @@ MemoryMailer (nothing is sent)."""
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from urllib.parse import urlencode
@@ -102,7 +103,9 @@ def make_app(
         app.state.switched_on.store.clock = clock
     if getattr(app.state, "card_changes", None) is not None:
         app.state.card_changes.clock = clock
-    base = "https://testserver" if https else "http://testserver"
+    installed = ip == "127.0.0.1" or os.environ.get("ORTO_DESKTOP") == "1"
+    name = "127.0.0.1" if installed else "testserver"
+    base = f"https://{name}" if https else f"http://{name}"
     client = TestClient(app, base_url=base, client=(ip, 50000))
     client.clock = clock
     client.mailer = mailer

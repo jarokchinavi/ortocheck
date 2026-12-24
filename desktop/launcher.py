@@ -654,7 +654,7 @@ def report_crash(data: Path, show: bool = True) -> None:
     """Write the error to a log in the data folder and show it, so a failure is never silent."""
     import traceback
 
-    text = traceback.format_exc()
+    text = CODE_LINE.sub("setup code: (left out)", traceback.format_exc())  # testers send this file
     try:
         data.mkdir(parents=True, exist_ok=True)
         (data / "orto-error.log").write_text(text, encoding="utf-8")

@@ -92,7 +92,8 @@ class ApprovalStore(TxStore):
             self._key, self._conn, self._seal = open_memory(_SCHEMA)
         else:
             self._key, self._conn, _new, self._seal = open_sealed(
-                path, _SCHEMA, STORE_TAG, "approval store", audit, "approvals"
+                path, _SCHEMA, STORE_TAG, "approval store", audit, "approvals",
+                sealed_tables=("approvals",),
             )
         self.path = path
         self.seconds = seconds

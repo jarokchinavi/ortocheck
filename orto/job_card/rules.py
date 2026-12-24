@@ -35,6 +35,7 @@ from orto.agent_guard.guard import (
 from orto.agent_guard.links import LINK_REASONS, LinkChecker
 from orto.agent_guard.policy import PRIVATE_DATA_PATTERNS
 from orto.audit import register_reasons
+from orto.disguise import clean
 from orto.own_secrets import REGISTRY as OWN_SECRETS
 from orto.patterns import SECRET_PATTERNS, find_ibans, find_loose_secret, mask_iban, mask_ibans
 from orto.phone import normalize_phone
@@ -620,10 +621,16 @@ def _extra_money_text(value: Any, same: frozenset[str], top: bool = False, name:
     """A text that IS another amount, anywhere but the top-level `amount`: any number with
     a currency ("400 EUR", "€400"), or a bare number under a name like tip or bonus."""
     if type(value) is str:
-        text = unicodedata.normalize("NFKC", value).strip()
+        text = clean(value).strip()
+        words = _key_words(name)[1]
+        if len(text) <= 60 and _ODD_NUMBER.fullmatch(re.sub(r"\s", "", text)):
+            if any(w in _EXTRA_WORDS for w in words):  # "40000/100", "9.9e3", "0x3e8"
+                return True
+            if any(w in _TIMES_WORDS for w in words) and text not in ("0", "1"):
+                return True
         if len(text) > 60 or not (m := _NUMBER_TEXT.fullmatch(text)):
             return False
-        if any(w in _EXTRA_WORDS for w in _key_words(name)[1]):
+        if any(w in _EXTRA_WORDS for w in words):
             return True
         sign = (m["pre"] or "") + (m["post"] or "")
         return bool(_CURRENCY_WORDS.search(sign)) and "".join(text.split()).upper() not in same
@@ -661,13 +668,22 @@ def _all_keys(value: Any, top: bool = False):
 _AMOUNT_ANYWHERE = (
     "amount", "amt", "price", "total", "cost", "cents", "payout", "refund", "charge",
     "balance", "payment", "subtotal", "deposit", "withdraw", "salary", "wage",
+    "bedrag", "betrag", "montant", "importe", "prijs", "preis",
 )  # fmt: skip
 _AMOUNT_WORDS = ("sum", "fee", "fees", "value", "cash", "money", "pay", "tip", "due")
 # extra money on top of the amount, under a name of its own (also Dutch, German, French)
 _EXTRA_WORDS = frozenset({
     "tip", "tips", "bonus", "gratuity", "surcharge", "extra", "topup", "fooi", "toeslag",
     "trinkgeld", "zuschlag", "pourboire", "propina", "due", "pay", "cash", "money", "fees",
+    "shipping", "postage", "versand", "versandkosten", "verzendkosten", "verzending",
+    "livraison", "envio",
 })  # fmt: skip
+# how often the amount is paid: any other number than 1 makes it a different amount
+_TIMES_WORDS = frozenset({
+    "times", "repeat", "repeats", "multiplier", "multiply", "factor", "installments",
+    "instalments", "count", "copies", "occurrences", "recurrence", "recurring",
+})  # fmt: skip
+_ODD_NUMBER = re.compile(r"\+?(?:0x[0-9a-f]+|[0-9][0-9.,']*(?:e\+?[0-9]+|[/*x][0-9.]+|k|m)?)", re.I)
 _CURRENCY_NAMES = ("currenc",)  # currency, currencies, currency_code, ...
 _CURRENCY_EXACT = (
     "ccy", "cur", "curr", "iso4217", "unit", "units", "unitcode", "denomination", "denom",
@@ -872,6 +888,7 @@ class CardRules:
                            problem=clash)  # fmt: skip
         self._narrow = AgentGuard(narrowed_policy(base_policy, card))
         self._narrow._amount_exempt = self.amount_exempt
+        self._narrow._own_domains = list(card.internal_domains)
         # "only my links" (see _check_links)
         self._narrow._url_extra = self._url_extra_ok  # pyright: ignore
         self._narrow._links = None  # links are checked below, with the card's own names

@@ -4807,7 +4807,9 @@ def register_dashboard_routes(
         bucket = bucket_of(request)
         if not await asyncio.to_thread(accounts.try_start, bucket):
             return wait_page(login_html, bucket)
-        new = await asyncio.to_thread(accounts.second_step, sid, form.get("code"))
+        new = await asyncio.to_thread(
+            accounts.second_step, sid, form.get("code"), bucket.startswith("dev:")
+        )
         if new is None:
             await asyncio.to_thread(accounts.account_failed)
             if accounts.stage(sid) != "second":  # too many wrong codes: start again
@@ -4817,6 +4819,11 @@ def register_dashboard_routes(
             text = (
                 "That code did not work. Each code works once. Wait for the next code (up to 30 s)."
             )
+            if await asyncio.to_thread(accounts.account_busy):  # the same for a hidden wrong password
+                text = (
+                    "That code did not work. There were many wrong tries, so app codes are "
+                    "paused for up to 15 minutes. You can use a backup code now."
+                )
             return html(
                 render_second(accounts.csrf(sid), ("bad", text), mailer.configured, keep,
                               new_pin), 401,

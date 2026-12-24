@@ -30,7 +30,7 @@ def desk(tmp_path, ip=HERE, clock=None):
 
 def same_app(client, ip=HERE):
     """Another client (address) on the SAME running Orto (tickets live in its memory)."""
-    other = TestClient(client.app, base_url="http://testserver", client=(ip, 50001))
+    other = TestClient(client.app, base_url="http://127.0.0.1", client=(ip, 50001))
     other.clock = client.clock
     return other
 

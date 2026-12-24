@@ -41,7 +41,7 @@ def test_shared_module_is_standard_library_only():
         "import codecs",
         "import html",
         "import re",
-        "from .iban import iban_spans, scan_text",  # the shared IBAN helper (standard library)
+        "from .iban import IBAN_LENGTHS, iban_spans, iban_valid, scan_text",  # the shared IBAN helper (standard library)
     ]
     iban = (ROOT / "orto" / "iban.py").read_text()
     assert [l for l in iban.splitlines() if l.startswith(("import ", "from "))] == [

@@ -246,7 +246,8 @@ def test_a_used_yes_does_not_work_again_after_a_rollback(tmp_path):
     assert store.use(aid, binding) == "approved" and store.use(aid, binding) == "used"
     assert [r["rule"] for r in audit.query(check="approval")][0] == "approval_used"
     # the store row rolled back while running: the logbook still knows the YES was used
-    store._conn.execute("UPDATE approvals SET status = 'approved' WHERE id = ?", (aid,))
+    with store._tx() as db:
+        db.execute("UPDATE approvals SET status = 'approved' WHERE id = ?", (aid,))
     assert store.use(aid, binding) == "used"
     store.close()
     shutil.copy(tmp_path / "snap.db", path)  # and an older copy at a restart is refused

@@ -71,7 +71,8 @@ class PageLoginStore(TxStore):
             self._key, self._conn, self._seal = open_memory(_SCHEMA)
         else:
             self._key, self._conn, _new, self._seal = open_sealed(
-                path, _SCHEMA, STORE_TAG, "page login store", audit, "logins"
+                path, _SCHEMA, STORE_TAG, "page login store", audit, "logins",
+                sealed_tables=("logins", "confirms", "failed"),
             )
         self.path = path
         self._lock = threading.Lock()

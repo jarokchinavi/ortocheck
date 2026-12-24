@@ -34,6 +34,9 @@ from functools import lru_cache
 from typing import Any, Iterable
 from urllib.parse import unquote
 
+from orto.disguise import clean
+from orto.iban import drop_invisible
+
 SHIPPED_BAD_DOMAINS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bad_domains.txt")
 MAX_BAD_DOMAINS = 1_000_000
 MAX_TEXT = 512 * 1024  # more text than this is not scanned: blocked as too large (fail closed)
@@ -219,12 +222,34 @@ class LinkFinding:
 
 
 def _strip_invisible(text: str) -> str:
-    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return drop_invisible(text)
 
 
 def _unicode_view(text: str) -> str:
     """Hidden characters removed, NFKC (full-width letters -> plain), odd dots -> '.'."""
     return unicodedata.normalize("NFKC", _strip_invisible(text)).translate(_ODD_DOTS)
+
+
+_ENDING = r"(?:com|net|org|info|io|biz|shop|store|app|online|site|xyz|co\.uk|nl|de|fr|be|eu|uk|co|me|ly|gl)(?![\w-])"
+_DOT_WORD = re.compile(
+    r"\s*[\[({<]\s*(?:\.|dot|punkt|punt|point|punto)\s*[\])}>]\s*"  # evil[.]com, evil (dot) com
+    rf"|(?<=[A-Za-z0-9])\s+(?:dot|punkt)\s+(?={_ENDING})"  # evil dot com
+    r"|(?<=[A-Za-z0-9])\s+\.\s*(?=(?-i:com|org|net|io|nl|co\.uk)(?![\w-]))"  # evil . com
+    r"|(?<=[A-Za-z0-9])\.[ \t]+(?=(?-i:com|org)(?![\w-]))"  # evil. com (never "the line. Net")
+    r"|(?<=[A-Za-z0-9])\r?\n\.(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])[\u00b7\u2022\u2219\u22c5\u30fb](?=[A-Za-z0-9])"
+    r"|(?<=[A-Za-z0-9])_+\._+(?=[A-Za-z0-9])",
+    re.IGNORECASE,
+)
+_SPACED_OUT = re.compile(r"(?<!\S)[A-Za-z0-9.-](?:[ \t][A-Za-z0-9./-]){6,}(?!\S)")
+_TAG_INSIDE = re.compile(r"(?<=[\w.-])(?:<!--.{0,100}?-->|</?(?:b|i|u|em|strong|span|wbr|font)\b[^<>]{0,200}>)(?=[\w.-])")
+
+
+def _written_out(text: str) -> str:
+    """A website name written so that a person still reads it, but not as a link: "evil[.]com",
+    "evil dot com", "e v i l . c o m", with a tag or an invisible mark inside."""
+    out = _TAG_INSIDE.sub("", _TAG_INSIDE.sub("", clean(html.unescape(text))))
+    out = _SPACED_OUT.sub(lambda m: re.sub(r"[ \t]", "", m.group()), out)
+    return _DOT_WORD.sub(".", out)
 
 
 def _decoded_views(text: str) -> list[str]:
@@ -599,6 +624,9 @@ class LinkChecker:
             if u != t:
                 disguised.append(u)
                 disguised.extend(_decoded_views(u))
+            w = _written_out(t)
+            if w not in (t, u):
+                disguised.append(w)
         out: list[LinkFinding] = []
         seen: set[tuple[str, str]] = set()
         plain_hosts: set[str] = set()

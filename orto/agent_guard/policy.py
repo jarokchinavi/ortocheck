@@ -124,6 +124,7 @@ SECRET_FILE_PATTERNS: list[tuple[str, str, str]] = [
     ("secret_file", r"\.(?:netrc|git-credentials|pgpass)\b", "names a stored-password file"),
     ("secret_file", r"\.kube[/\\]config\b", "names a Kubernetes credentials file"),
     ("secret_file", r"\.docker[/\\]config\.json\b", "names Docker registry credentials"),
+    ("secret_file", r"(?i)(?:^|[\s/\\'\"=:])(?:credentials?|service[_-]?account(?:[_-]?key)?|client[_-]?secrets?|secrets?)\.(?:json|ya?ml|toml|ini|xml|txt)\b", "names a file with keys or passwords"),
     ("secret_file", r"\.(?:pem|key|p12|pfx)\b", "names a private key or certificate file"),
 ]  # fmt: skip
 

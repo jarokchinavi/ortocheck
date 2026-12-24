@@ -13,7 +13,7 @@ import codecs
 import html
 import re
 
-from .iban import iban_spans, scan_text
+from .iban import IBAN_LENGTHS, iban_spans, iban_valid, scan_text
 
 _LOCAL_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._%+-'")
 _DOMAIN_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")
@@ -117,6 +117,158 @@ SPLIT_KEY_PATTERNS: list[re.Pattern] = SECRET_PATTERNS[1:] + [
 ]
 
 
+# The same keys inside other text ("refsk_live_...end") and a login token (JWT): looked for in
+# copies with the disguise taken off (orto.disguise).
+HIDDEN_KEY_PATTERNS: list[re.Pattern] = SPLIT_KEY_PATTERNS + [
+    re.compile(r"(?:[srp]k_(?:live|test)_|gh[posur]_|xox[abposr]-|glpat-|shpat_)[A-Za-z0-9-]{16,}"),
+    re.compile(r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{33,}|sk-proj-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}"),
+    re.compile(r"[a-z][a-z0-9+]{2,20}://[^\s:/@]{1,64}:[^\s:/@]{4,100}@[^\s/@]{3,}", re.IGNORECASE),
+]
+# the same keys with separators in them ("s k _ l i v e _ 4 f ..."): the start at the start of
+# a word, the part after it must look random with every separator gone
+_GAP = r"[\W_]{0,12}"
+_SPACED_START = re.compile(
+    r"(?<![A-Za-z0-9])(?:"
+    + "|".join(
+        _GAP.join(start)
+        for start in (
+            "sklive sktest rklive rktest pklive pktest skproj skant whsec glpat shpat ghp gho ghs"
+            " ghu ghr AKIA AIza xoxb xoxp xoxa xoxo xoxs xoxr eyJhbGci"
+        ).split()
+    )
+    + ")"
+)
+_SQUEEZED_KEY = re.compile(
+    r"(?:[srp]k(?:live|test)|whsec|glpat|shpat|skproj|skant|eyJhbGci)[A-Za-z0-9]{20,36}"
+    r"|gh[posur][A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z]{30}"
+    r"|xox[abposr][0-9]{9,}(?P<tail>[A-Za-z0-9]{10,24})"
+)
+_SQUEEZED_PEM = re.compile(r"BEGIN[A-Z0-9]{0,20}PRIVATEKEY")
+_SQUEEZED_PASSWORD = re.compile(
+    r"(?:pass(?:word|phrase|code)|api[Kk]ey|secret[Kk]ey)(?:is|was)(?P<val>[A-Za-z0-9]{10})"
+)
+_DATABASE_LINK = re.compile(
+    r"(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|ftps?|sftp|smtps?)"
+    r"(?:\+[a-z0-9]+)?://[^:/@]{0,64}:[^/@]{4,100}@[^/@]{3,}",
+    re.IGNORECASE,
+)
+
+
+def squeezed_key(text: str) -> bool:
+    """A well-known key in a text with every separator taken out ("sk _ live - 4f ...")."""
+    for start in _SPACED_START.finditer(text):
+        m = _SQUEEZED_KEY.match(re.sub(r"[^A-Za-z0-9]", "", text[start.start() :][:1000]))
+        if m is None:
+            continue
+        run = m.group()
+        if run.startswith("AKIA"):
+            if any(c.isdigit() for c in run):
+                return True
+        elif m.group("tail"):  # Slack: a long number first, only the part after it is random
+            if any(_random_like(m.group("tail")[:n], need_upper=True) for n in (10, 24)):
+                return True
+        elif any(_random_like(run[4 : 4 + n], need_upper=True) for n in (20, 36)):
+            return True  # not "weighs 5 kg ..."
+    flat = re.sub(r"[^A-Za-z0-9]", "", text)
+    if _SQUEEZED_PEM.search(flat):
+        return True
+    for m in _SQUEEZED_PASSWORD.finditer(flat):
+        if _random_like(m.group("val"), need_upper=True):  # not "your password is safe with us"
+            return True
+    return _DATABASE_LINK.search(re.sub(r"[\s,]", "", text)) is not None
+
+
+def usual_iban(iban: str) -> bool:
+    """Letters only in one short block at the start (the bank's code), as in nearly all real
+    ones: not words and numbers that happen to fit."""
+    blocks = re.findall(r"[A-Z]+", iban[4:])
+    return not blocks or (
+        len(blocks) == 1 and len(blocks[0]) <= 6 and iban[4:].find(blocks[0]) == 0
+    )
+
+
+def squeezed_ibans(text: str) -> list[str]:
+    """Valid IBANs in a text with every separator taken out."""
+    flat = re.sub(r"[^A-Za-z0-9]", "", text).upper()
+    out = []
+    for m in re.finditer(r"(?=([A-Z]{2})[0-9]{2})", flat):
+        size = IBAN_LENGTHS.get(m.group(1))
+        run = flat[m.start() : m.start() + size] if size else ""
+        if size and len(run) == size and usual_iban(run) and iban_valid(run):
+            out.append(run)
+    return out
+
+
+def squeezed_id(text: str) -> bool:
+    return HIDDEN_ID.search(re.sub(r"[^\w-]|_", "", text)) is not None
+
+
+_PASSWORD_IS = re.compile(
+    r"(?:pass[ ]?(?:word|wd|phrase|code)|pwd|api[ _-]?key|secret[ _-]?key)\s*(?:is\s|was\s|[:=])\s*"
+    r"[\"'`]?(?P<val>[^\s\"'`<>]{6,200})",
+    re.IGNORECASE,
+)
+
+
+def password_put_together(text: str) -> bool:
+    """ "my password is x7Kd..." in a text put together from parts: a clear cue and a value of
+    letters and digits (stricter than find_loose_secret: words are broken up here)."""
+    for m in _PASSWORD_IS.finditer(text):
+        val = m.group("val")
+        if any(c.isdigit() for c in val) and any(c.isalpha() for c in val) and "@" not in val:
+            return True
+    return False
+
+
+HIDDEN_ID = re.compile(r"(?<!\d)(?<!\d-)\d{3}-\d{2}-\d{4}(?!-?\d)")  # 123-45-6789 in other text
+# a text that stops right after "my password is": the password is in the next one
+PASSWORD_NEXT = re.compile(
+    r"(?<![A-Za-z0-9])(?:pass(?:word|wd|phrase|code)|pwd|api[ _-]?key|secret[ _-]?key)"
+    r"[ \t]*(?:is|was|[:=])[ \t]*[\"']?(?P<start>\S{0,40})$",
+    re.IGNORECASE,
+)
+
+# starts of real payment card numbers (Visa, Mastercard, Amex, Discover, Maestro/UnionPay)
+_CARD_START = re.compile(r"4|5[1-5]|2(?:2[2-9]|[3-6]\d|7[01]|720)|3[47]|6(?:011|5|4[4-9]|2)")
+_YEAR = re.compile(r"(?:19|20)\d\d|\d\d(?:91|02)")
+_HIDDEN_RUN = re.compile(r"\d(?:[^\w]{0,6}\d){12,30}")
+
+
+def _exact_card(digits: str) -> bool:
+    want = 15 if digits[:1] == "3" else 16
+    return len(digits) == want and _CARD_START.match(digits) is not None and _luhn_ok(digits)
+
+
+def hidden_card(text: str) -> bool:
+    """A card number in a text with the disguise taken off, also with odd separators. Stricter
+    than contains_card (a real start and length, normal groups), so few false alarms."""
+    for m in _HIDDEN_RUN.finditer(text):
+        groups = re.findall(r"\d+", m.group())
+        for i in range(len(groups)):
+            whole = ""
+            for j in range(i, len(groups)):
+                whole += groups[j]
+                if len(whole) >= 15:
+                    if sum(_YEAR.fullmatch(g) is not None for g in groups[i : j + 1]) >= 3:
+                        break  # "2001-2004, 2006, 2009", also read backwards
+                    sizes = [len(g) for g in groups[i : j + 1]]
+                    even = len(set(sizes[:-1])) <= 1 and sizes[-1] <= sizes[0]
+                    alone = i == 0 and j == len(groups) - 1  # else: a list of dates, room numbers
+                    usual = sizes[0] in (1, 4, 8, 15, 16) or alone
+                    if ((even and usual) or sizes == [4, 6, 5]) and _exact_card(whole):
+                        return True
+                if len(whole) >= 16:
+                    break
+    return False
+
+
+def card_in_pieces(parts: list[str]) -> bool:
+    """A card number cut over values that follow each other (each one only digits)."""
+    whole = re.sub(r"[ \-]", "", "".join(parts))
+    return whole.isascii() and whole.isdigit() and _exact_card(whole)
+
+
 # ---- loose secrets (Dec 12): "my password is X", "token <40 hex>", bare random keys -------
 # Strong cue words name a secret; weak ones ("key", "token") also have everyday meanings, so
 # the value after them must look like a key (letters and digits mixed).
@@ -208,6 +360,11 @@ def _classes(text: str) -> tuple[int, int, int, float]:
 
 def _random_like(run: str, need_upper: bool) -> bool:
     """A key-like run: letters and digits mixed like random text (not words or codes)."""
+    if len(run) > 200 and len(set(run)) < 14:
+        return False  # the quick form of the next check, for a very long run
+    core = [c for c in run if c.isalnum()]
+    if len(set(core)) < min(14, len(core) // 2):
+        return False
     seps = sum(not (c.isascii() and c.isalnum()) for c in run.rstrip("="))
     if seps > len(run) * 0.15:
         return False
@@ -215,10 +372,7 @@ def _random_like(run: str, need_upper: bool) -> bool:
     letters = upper + lower
     if not letters or not digit or share < (0.4 if need_upper else 0.3):
         return False  # CamelCase words change class about every 6 letters, random keys at 0.6
-    core = [c for c in run if c.isalnum()]
-    if len(set(core)) < min(14, len(core) // 2):
-        return False
-    return (upper and lower) if need_upper else True  # pyright: ignore
+    return bool(upper and lower) if need_upper else True
 
 
 def _credential_value(val: str, strong: bool) -> bool:

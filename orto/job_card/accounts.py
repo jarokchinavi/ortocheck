@@ -72,6 +72,9 @@ FULL_SECONDS = 8 * 3600  # a full login ends after 8 hours ...
 IDLE_SECONDS = 30 * 60  # ... or after 30 minutes without use
 MAX_SESSIONS = 50
 SECOND_TRIES = 5  # wrong second-step codes on one login before it is dropped
+# wrong app codes in total, over all logins: someone who knows the password gets no more
+# than this many quick guesses; after that one guess per wait (it doubles, up to MAX_WAIT)
+FREE_APP_CODES = 10
 EMAIL_CODE_SECONDS = 600
 EMAIL_CODE_GAP = 60  # at most one email code a minute
 RESET_SECONDS = 30 * 60
@@ -698,7 +701,25 @@ class AccountStore(TxStore):
             return False
         return False
 
-    def second_step(self, sid: Any, code: Any) -> str | None:
+    def _app_code_allowed(self, db, now: float) -> bool:
+        """May an authenticator code be tried now? Every try counts before it is checked; a
+        full login sets the count back (see FREE_APP_CODES)."""
+        row = db.execute("SELECT v FROM meta WHERE k = 'app_codes'").fetchone()
+        count, last = 0, 0.0
+        if row is not None:
+            first, _, second = row[0].partition(":")
+            count, last = int(first), float(second)
+        if count >= FREE_APP_CODES:
+            wait = min(MAX_WAIT, 30 * 2 ** min(count - FREE_APP_CODES, 10))
+            if 0 <= now - last < wait:
+                return False
+        db.execute(
+            "INSERT INTO meta VALUES ('app_codes', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v",
+            (f"{count + 1}:{now}",),
+        )
+        return True
+
+    def second_step(self, sid: Any, code: Any, known_device: bool = False) -> str | None:
         """Step two: an authenticator code, a backup code or the emailed code. Right ->
         the "second" login ends and a NEW full login cookie is returned. Wrong -> None;
         after 5 wrong codes the half-done login ends."""
@@ -721,7 +742,18 @@ class AccountStore(TxStore):
             acc = self._read_account(db)
             if acc is None:
                 return None
-            if stage == "second" and self._second_ok(db, acc, code, key, email_ok=True):
+            allowed = (
+                stage == "decoy"
+                or known_device
+                or self._code_kind(code) != "app"
+                or self._app_code_allowed(db, now)
+            )
+            if (
+                allowed
+                and stage == "second"
+                and self._second_ok(db, acc, code, key, email_ok=True)
+            ):
+                db.execute("DELETE FROM meta WHERE k = 'app_codes'")
                 self._drop_sid(db, key)
                 new = self._new_session(db, "full")
             else:

@@ -3,6 +3,7 @@ import concurrent.futures
 import hmac
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -13,7 +14,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, s
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBasic,
@@ -32,24 +33,33 @@ from orto.agent_guard import AgentGuard
 from orto.agent_guard.guard import Decision, tool_label
 from orto.audit import AuditLog, record_decision, register_reasons
 from orto.audit.proof import MonthlyReports
-from orto.own_secrets import remember as remember_own_secret
 from orto.input_scanners.base import Scanner as InputScanner
-from orto.job_card import money_hold
+from orto.job_card import money_hold, supplier_limits as supplier_limits_module
 from orto.job_card.accounts import DEFAULT_FILE as ACCOUNTS_FILE, AccountStore
 from orto.job_card.alerts import DEFAULT_FILE as ALERTS_FILE, Alerts, AlertStore
-from orto.job_card.approvals import DEFAULT_FILE as APPROVALS_FILE, ApprovalError, ApprovalStore
+from orto.job_card.approvals import (
+    DEFAULT_FILE as APPROVALS_FILE,
+    SENSITIVE_MARK_START,
+    ApprovalError,
+    ApprovalStore,
+)
 from orto.job_card.card import JobCard
 from orto.job_card.card_changes import DEFAULT_FILE as CHANGES_FILE, CardChanges, Waiting
+from orto.job_card.check_switches import DEFAULT_FILE as CHECK_SWITCHES_FILE, CheckSwitches
 from orto.job_card.limits import DEFAULT_FILE as LIMITS_FILE, LimitError, LimitStore
 from orto.job_card.owner_notes import DEFAULT_FILE as NOTES_FILE, OwnerNotes
-from orto.job_card.profile import DEFAULT_FILE as PROFILE_FILE, Profile
 from orto.job_card.page_logins import DEFAULT_FILE as LOGINS_FILE, PageLoginStore
-from orto.job_card.approvals import SENSITIVE_MARK_START
+from orto.job_card.profile import DEFAULT_FILE as PROFILE_FILE, Profile
 from orto.job_card.rules import (
     REPLY_HELD_MARK,
     policy_only_money_decision,
     readable_summary,
     unknown_helper_decision,
+)
+from orto.job_card.supplier_limits import (
+    DEFAULT_FILE as SUPPLIER_LIMITS_FILE,
+    DamagedSupplierLimits,
+    SupplierLimits,
 )
 from orto.job_card.switch_on import (
     DEFAULT_FILE as SWITCHED_FILE,
@@ -60,23 +70,17 @@ from orto.job_card.switch_on import (
     SwitchOnStore,
 )
 from orto.job_card.templates import FOLDER as NEW_CARDS_FOLDER
-from orto.job_card import supplier_limits as supplier_limits_module
-from orto.job_card.supplier_limits import (
-    DEFAULT_FILE as SUPPLIER_LIMITS_FILE,
-    DamagedSupplierLimits,
-    SupplierLimits,
-)
 from orto.job_card.trusted_payees import DEFAULT_FILE as PAYEES_FILE, PayeeError, TrustedPayees
-from orto.job_card.check_switches import DEFAULT_FILE as CHECK_SWITCHES_FILE, CheckSwitches
-from orto.job_card.warning_words import DEFAULT_FILE as WARNING_WORDS_FILE, WarningWords
 from orto.job_card.trusted_recipients import (
     DEFAULT_FILE as RECIPIENTS_FILE,
     DamagedRecipients,
     TrustedRecipients,
 )
 from orto.job_card.trusted_sites import DEFAULT_FILE as SITES_FILE, SiteError, TrustedSites
+from orto.job_card.warning_words import DEFAULT_FILE as WARNING_WORDS_FILE, WarningWords
 from orto.mailer import NoMailer, SmtpMailer
 from orto.output_scanners.base import Scanner as OutputScanner
+from orto.own_secrets import remember as remember_own_secret
 from orto.util import message_checks_installed, needs_message_checks
 from orto.vault import Vault
 from orto.webpush import HttpPushSender
@@ -116,6 +120,8 @@ from .util import configure_logger
 from .version import __version__
 
 LOGGER = structlog.getLogger(__name__)
+# the names the installed app is opened with (it only listens on this computer)
+_LOCAL_NAME = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?", re.IGNORECASE)
 # Owner, Dec 7: held payments and held links are approved only on the dashboard
 DASHBOARD_ONLY = (
     "Answer in the dashboard (PIN): a Yes (allow) is never given with the admin key. Log in "
@@ -1340,6 +1346,10 @@ def register_routes(
     @app.middleware("http")
     async def add_request_id(http_request: Request, call_next):
         http_request.state.request_id = uuid.uuid4().hex  # never taken from the client
+        if os.environ.get("ORTO_DESKTOP") == "1" and not _LOCAL_NAME.fullmatch(
+            http_request.headers.get("host", "")
+        ):  # a website that points its own name at this computer (DNS rebinding)
+            return PlainTextResponse("Open Orto at http://127.0.0.1 on this computer.", 421)
         response = await call_next(http_request)
         response.headers["X-Request-ID"] = http_request.state.request_id
         if response.headers.get("content-type", "").startswith("application/json"):

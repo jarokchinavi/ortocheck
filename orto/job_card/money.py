@@ -48,7 +48,8 @@ class MoneyStore:
         self._lock = threading.Lock()
         # a day-totals file from before stores had a key is upgraded in place (totals kept)
         self._key, self._conn, _new, self._seal = open_sealed(
-            path, _SCHEMA, STORE_TAG, "money totals store", audit, "money", "day_totals"
+            path, _SCHEMA, STORE_TAG, "money totals store", audit, "money", "day_totals",
+            sealed_tables=("day_totals",),
         )
         self.keep_days = KEEP_DAYS
         self.clock = time.time

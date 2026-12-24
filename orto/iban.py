@@ -54,11 +54,31 @@ _RUN = re.compile(r"[A-Z]{2}" + _SEP + r"[0-9]{2}(?:" + _SEP + r"[A-Z0-9]){0,34}
 _RUN_ANY_CASE = re.compile(_RUN.pattern, re.IGNORECASE)
 
 
+class _Visible(dict):
+    """Per character: itself, or nothing for an invisible one (worked out once)."""
+
+    def __missing__(self, code: int) -> str:
+        if len(self) > 20_000:
+            self.clear()  # never more memory than this
+        c = chr(code)
+        self[code] = made = "" if unicodedata.category(c) == "Cf" else c
+        return made
+
+
+_VISIBLE = _Visible()
+
+
+def drop_invisible(text: str) -> str:
+    """The text without zero-width and other format characters (Unicode category Cf)."""
+    return text if text.isascii() else text.translate(_VISIBLE)
+
+
 def normalize_text(text: str) -> str:
     """NFKC, invisible format characters (zero-width space, soft hyphen, ...) dropped,
     upper case: the copy IBANs are looked for in."""
-    text = unicodedata.normalize("NFKC", text)
-    return "".join(c for c in text if unicodedata.category(c) != "Cf").upper()
+    if text.isascii():
+        return text.upper()
+    return drop_invisible(unicodedata.normalize("NFKC", text)).upper()
 
 
 def _first_iban(run: str) -> int | None:

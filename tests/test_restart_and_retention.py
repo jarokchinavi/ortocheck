@@ -17,6 +17,7 @@ from orto.audit import AuditLog, AuditRecord, log as audit_log
 from orto.audit.__main__ import main as audit_cli
 from orto.job_card import JobCard
 from orto.job_card.approvals import ApprovalStore
+from orto.job_card.customer import StoreTx
 from orto.job_card.limits import LimitStore
 from orto.job_card.money import MoneyStore
 from orto.job_card.page_logins import FREE_TRIES, PageLoginStore
@@ -347,13 +348,15 @@ def test_day_totals_older_than_90_days_are_removed(tmp_path):
     today = datetime.now(timezone.utc)
     for days in (91, 120, 89, 10):
         day = (today - timedelta(days=days)).strftime("%Y-%m-%d")
-        store._conn.execute("INSERT INTO day_totals VALUES ('shop-bot', ?, 'EUR', 100)", (day,))
+        with StoreTx(store._seal, store._conn, store._lock) as db:
+            db.execute("INSERT INTO day_totals VALUES ('shop-bot', ?, 'EUR', 100)", (day,))
     store.close()
     again = MoneyStore(path)  # cleaned at start (and once a day after)
     days = sorted(d for (d,) in again._conn.execute("SELECT day FROM day_totals"))
     assert len(days) == 3 and again.total("shop-bot", "EUR") == 500
     old = (today - timedelta(days=95)).strftime("%Y-%m-%d")
-    again._conn.execute("INSERT INTO day_totals VALUES ('x#refund', ?, 'EUR', 1)", (old,))
+    with StoreTx(again._seal, again._conn, again._lock) as db:
+        db.execute("INSERT INTO day_totals VALUES ('x#refund', ?, 'EUR', 1)", (old,))
     again.clock = lambda: time.time() + 25 * 3600
     again.add("shop-bot", "EUR", 1, None)
     assert (
