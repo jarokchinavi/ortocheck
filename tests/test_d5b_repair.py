@@ -300,8 +300,8 @@ def test_an_old_money_file_is_upgraded_and_keeps_todays_total(tmp_path):
 
 
 def test_logins_do_not_survive_a_changed_admin_token(tmp_path):
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
+    from fastapi import FastAPI  # pyright: ignore[reportMissingImports]
+    from fastapi.testclient import TestClient  # pyright: ignore[reportMissingImports]
     from orto_api.app.app import register_routes
     from orto_api.app.config import AuditConfig, AuthConfig, Config
 

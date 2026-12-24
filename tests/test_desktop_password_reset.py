@@ -6,7 +6,7 @@ The abuse cases come first. Made-up data only."""
 import time
 
 import pytest
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient  # pyright: ignore[reportMissingImports]
 from orto_api.app.dashboard import local_reset_ok
 
 from orto.audit import AuditLog

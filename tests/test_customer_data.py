@@ -250,8 +250,8 @@ HELPER_TOKEN = "made-up-support-helper-token"
 
 
 def make_app(tmp_path):
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
+    from fastapi import FastAPI  # pyright: ignore[reportMissingImports]
+    from fastapi.testclient import TestClient  # pyright: ignore[reportMissingImports]
     from orto_api.app.app import register_routes
     from orto_api.app.config import AuditConfig, AuthConfig, Config
 

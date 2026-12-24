@@ -5,7 +5,7 @@ from tests.dashboard_kit import EMAIL, PASSWORD, code_now, csrf, form, login, ma
 
 
 def _other(client, ip):
-    from fastapi.testclient import TestClient
+    from fastapi.testclient import TestClient  # pyright: ignore[reportMissingImports]
 
     other = TestClient(client.app, base_url="http://testserver", client=(ip, 50000))
     other.clock = client.clock
