@@ -69,6 +69,7 @@ def test_home_counts_match_the_logbook_and_ignore_system_rows(tmp_path):
         headers=ME,
         json={"helper_id": "shop-bot", "tool": tool, "args": args, "session_id": "s"},
     ).json()
+    d = {}
     for _ in range(3):  # the same ask three times: one waiting item, one decision
         d = ask("close_account", {"account": "acc-9"})
     assert d["state"] == "waiting"
@@ -91,7 +92,7 @@ def test_repeated_identical_ask_reuses_one_waiting_item(tmp_path):
     first = send(g, text=f"Card {CARD_NO}")
     again = send(g, text=f"Card {CARD_NO}")
     assert first.approval_id and first.approval_id == again.approval_id
-    assert len(g._card_rules.sensitive_store.pending()) == 1
+    assert len(g._card_rules.sensitive_store.pending()) == 1  # pyright: ignore
 
 
 def test_home_waiting_card_shows_the_one_line_warning_and_no_text(tmp_path):
@@ -134,7 +135,9 @@ def test_owner_pages_do_not_talk_about_the_card(tmp_path):
     from orto.job_card import JobCardError, templates
 
     try:
-        templates.check("support", templates.template_text("support") + "may use pay_vendor\n", set())
+        templates.check(
+            "support", templates.template_text("support") + "may use pay_vendor\n", set()
+        )
         raise AssertionError("a new action must be refused")
     except JobCardError as exc:
         msg = str(exc)
@@ -144,12 +147,17 @@ def test_owner_pages_do_not_talk_about_the_card(tmp_path):
 # ---- F1, F2: the website --------------------------------------------------------------------
 
 
-@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "website").is_dir(), reason="the website pages are not in this folder")
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[1] / "website").is_dir(),
+    reason="the website pages are not in this folder",
+)
 def test_website_trial_text_is_true_and_release_one_is_not_available_yet():
     site = {p.name: p.read_text() for p in (ROOT / "website").glob("*.html")}
     demos = (ROOT / "website/assets/demos.js").read_text()
     for name, text in site.items():
-        assert "Would block" not in text and "would block" not in text.replace("would block in", ""), name
+        assert "Would block" not in text and "would block" not in text.replace(
+            "would block in", ""
+        ), name
         assert "Available now" not in text and "only shows what it would block" not in text, name
     assert "Would block" not in demos
     assert all("trial" not in t.lower() for t in site.values())

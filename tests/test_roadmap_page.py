@@ -7,7 +7,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
-pytestmark = pytest.mark.skipif(not SITE.is_dir(), reason="the website pages are not in this folder")
+pytestmark = pytest.mark.skipif(
+    not SITE.is_dir(), reason="the website pages are not in this folder"
+)
 
 
 def _plain(html: str) -> str:
@@ -17,7 +19,9 @@ def _plain(html: str) -> str:
 def test_roadmap_has_no_double_items():
     text = (SITE / "roadmap.html").read_text()
     main = text[text.index("<main") : text.index("</main>")]
-    items = [_plain(x) for x in re.findall(r"<(?:li|h3|h4)\b[^>]*>(.*?)</(?:li|h3|h4)>", main, re.S)]
+    items = [
+        _plain(x) for x in re.findall(r"<(?:li|h3|h4)\b[^>]*>(.*?)</(?:li|h3|h4)>", main, re.S)
+    ]
     doubles = sorted({x for x in items if items.count(x) > 1})
     assert not doubles, doubles
 

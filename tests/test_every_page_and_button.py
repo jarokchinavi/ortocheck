@@ -7,6 +7,7 @@ from __future__ import annotations
 import html as H
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -25,7 +26,7 @@ def _owner(tmp_path):
 
 def _pages(c):
     """Every dashboard page reachable by links from Home (the tour copies are left out)."""
-    seen: dict[str, object] = {}
+    seen: dict[str, Any] = {}
     queue = ["/dashboard/"]
     while queue:
         url = queue.pop(0)
@@ -69,8 +70,13 @@ def test_every_button_answers_without_a_server_error(tmp_path):
         c = _owner(folder)
         page = c.get(url).text
         body = next(
-            (b for a, b in re.findall(r'<form\b[^>]*action="([^"]*)"[^>]*>(.*?)</form>', page, re.S)
-             if H.unescape(a) == action),
+            (
+                b
+                for a, b in re.findall(
+                    r'<form\b[^>]*action="([^"]*)"[^>]*>(.*?)</form>', page, re.S
+                )
+                if H.unescape(a) == action
+            ),
             "",
         )
         data = {}
@@ -87,7 +93,10 @@ def test_every_button_answers_without_a_server_error(tmp_path):
         assert not where.startswith("http") and "login" not in where, (action, where)
 
 
-@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "website").is_dir(), reason="the website pages are not in this folder")
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[1] / "website").is_dir(),
+    reason="the website pages are not in this folder",
+)
 def test_website_pages_point_only_to_files_that_exist():
     site = Path(__file__).resolve().parent.parent / "website"
     pages = sorted(site.glob("*.html"))
