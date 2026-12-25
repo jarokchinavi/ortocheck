@@ -253,7 +253,7 @@ jobs:
             done
           done
 
-  release:  # Owner Dec 19: downloads live in the public repo's Releases; only the 2 newest versions stay
+  release:  # downloads live on the Releases page; only the 2 newest versions stay
     if: startsWith(github.ref, 'refs/tags/desktop-v') && github.repository == 'jarokchinavi/ortocheck'
     needs: [windows, mac]
     runs-on: ubuntu-latest

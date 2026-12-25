@@ -144,7 +144,7 @@ def test_owner_pages_do_not_talk_about_the_card(tmp_path):
 # ---- F1, F2: the website --------------------------------------------------------------------
 
 
-@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "website").is_dir(), reason="the website is kept in the work repo")
+@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "website").is_dir(), reason="the website pages are not in this folder")
 def test_website_trial_text_is_true_and_release_one_is_not_available_yet():
     site = {p.name: p.read_text() for p in (ROOT / "website").glob("*.html")}
     demos = (ROOT / "website/assets/demos.js").read_text()

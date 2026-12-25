@@ -87,7 +87,7 @@ def test_every_button_answers_without_a_server_error(tmp_path):
         assert not where.startswith("http") and "login" not in where, (action, where)
 
 
-@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "website").is_dir(), reason="the website is kept in the work repo")
+@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "website").is_dir(), reason="the website pages are not in this folder")
 def test_website_pages_point_only_to_files_that_exist():
     site = Path(__file__).resolve().parent.parent / "website"
     pages = sorted(site.glob("*.html"))

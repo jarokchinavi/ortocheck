@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
-pytestmark = pytest.mark.skipif(not SITE.is_dir(), reason="the website is kept in the work repo")
+pytestmark = pytest.mark.skipif(not SITE.is_dir(), reason="the website pages are not in this folder")
 
 
 def _plain(html: str) -> str:
