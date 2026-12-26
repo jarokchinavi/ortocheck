@@ -149,7 +149,7 @@ jobs:
             Write-Host "Orto did not start after the restore."; Get-Content "$env:ORTO_DATA_DIR\orto-error.log" -ErrorAction SilentlyContinue; exit 1
           }
           Write-Host "OK: backup, restore in another folder, start."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Orto-Setup-windows-${{ env.VERSION }}-${{ env.SHORT }}
           path: dist/Orto-Setup.exe
@@ -224,7 +224,7 @@ jobs:
       - run: |
           mkdir -p dmg && cp -R dist/Orto.app dmg/ && ln -s /Applications dmg/Applications && cp desktop/installer-notice.txt "dmg/READ ME FIRST.txt"
           hdiutil create -volname Orto -srcfolder dmg -ov -format UDZO dist/Orto.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Orto-mac-${{ env.VERSION }}-${{ env.SHORT }}
           path: dist/Orto.dmg
